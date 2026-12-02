@@ -26,7 +26,7 @@
 .heroMedia img { object-fit:cover; transition:transform .8s cubic-bezier(.2,.7,.25,1); }
 .heroMedia:hover img { transform:scale(1.05); }
 .heroMedia figcaption { position:absolute; bottom:clamp(12px,2vw,24px); left:clamp(12px,2vw,24px); display:flex; gap:12px; align-items:center; padding:9px 16px 9px 9px; border-radius:14px; background:#faf9f3; color:var(--ink); font-size:.78rem; box-shadow:0 8px 24px #0004; }
-.heroMedia figcaption span, .icon { display:grid; place-items:center; width:44px; height:44px; border-radius:12px; background:#e6efe3; color:#1c634c; }
+.icon { display:grid; place-items:center; width:44px; height:44px; border-radius:12px; background:#e6efe3; color:#1c634c; }
 .heroMedia figcaption strong { display:block; font-size:1.35rem; line-height:1.17; }
 .section { padding-block:clamp(42px,7vw,91px); scroll-margin-top:76px; }
 .section h2 { font-size:clamp(1.85rem,4vw,3.25rem); line-height:1.17; letter-spacing:-.038em; font-weight:800; margin-bottom:26px; text-wrap:balance; }
@@ -134,7 +134,6 @@
 .heroMedia .posterFrame img { object-fit:contain; object-position:center; }
 .heroMedia:hover .posterFrame img { transform:none; }
 .heroMedia .bannerBar { position:static; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:9px 12px; border-radius:0; box-shadow:none; }
-.bannerBadge { display:flex; align-items:center; gap:9px; }
 .heroMedia .bannerControls { position:static; }
 .heroMedia .bannerControls span { display:inline; width:auto; height:auto; color:inherit; background:none; }
 
@@ -151,3 +150,50 @@
   .heroMedia .carouselSlide { transform:none; }
   .bannerControls .autoplayControl { display:none; }
 }
+
+.heroMedia .bannerBar {
+  justify-content:center;
+  padding:0 8px;
+  background:#102f28;
+  color:#f5eee1;
+}
+.heroMedia .bannerControls {
+  gap:2px;
+  padding:0;
+  border:0;
+  background:transparent;
+  opacity:.62;
+  transition:opacity .22s ease;
+}
+.heroMedia:hover .bannerControls, .bannerControls:focus-within { opacity:1; }
+.bannerControls button { width:32px; height:38px; border-radius:9px; }
+.bannerControls button:hover { background:#ffffff1a; color:#fff; }
+.bannerDots { display:flex; align-items:center; }
+.bannerDots button { width:22px; }
+.bannerDots button::before { content:""; width:5px; height:5px; border-radius:999px; background:currentColor; opacity:.6; }
+.bannerDots button[aria-current="true"]::before { width:11px; background:var(--accent); opacity:1; }
+
+.feedback { border-top:1px solid var(--line); }
+.feedback figure blockquote { white-space:pre-line; overflow-wrap:anywhere; }
+.feedback figure figcaption { margin-top:12px; font-weight:750; color:#246047; overflow-wrap:anywhere; }
+.feedbackInvite { display:flex; flex-wrap:wrap; align-items:center; gap:15px 22px; }
+.feedback .caseGrid + .feedbackInvite { margin-top:22px; }
+
+.reviewStars { color:#946017; font-size:1.15rem; letter-spacing:.08em; margin-bottom:8px; }
+.reviewForm { margin-block:20px; border:1px solid var(--line); border-radius:16px; background:#fffefa; padding:16px 20px; max-width:680px; }
+.reviewForm summary { cursor:pointer; font-weight:750; color:#20604b; }
+.reviewForm form { display:grid; gap:14px; margin-top:15px; justify-items:start; }
+.reviewFields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:12px; width:100%; }
+.reviewForm label { display:grid; gap:5px; width:100%; }
+.reviewForm input:not([type="checkbox"]), .reviewForm textarea, .reviewForm select { border:1px solid #a7bcad; border-radius:8px; padding:8px 10px; background:white; }
+.reviewForm label.reviewConsent { display:flex; align-items:baseline; gap:8px; }
+.reviewForm button { cursor:pointer; }
+.reviewForm button:disabled { opacity:.65; cursor:wait; }
+
+.starPicker { border:0; padding:0; margin:0; }
+.starPicker > div { display:flex; gap:4px; margin-top:5px; }
+.starPicker label { display:grid; place-items:center; width:40px; min-height:40px; color:#66796f; cursor:pointer; border-radius:8px; font-size:1.6rem; }
+.starPicker label:has(:checked), .starPicker label:has(~ label :checked), .starPicker label:hover { color:#946017; }
+.starPicker label:has(:focus-visible) { outline:2px solid #946017; outline-offset:2px; }
+.reviewPhone { display:inline-block; margin-inline-start:9px; color:var(--muted); font-size:.875rem; font-weight:500; }
+.feedbackPrivacy { color:var(--muted); font-size:.88rem; }

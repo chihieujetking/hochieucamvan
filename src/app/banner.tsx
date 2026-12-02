@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Clock3, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import styles from "./home.module.css";
 
 const gallery = [
@@ -11,7 +11,7 @@ const gallery = [
   { src: "/images/cam-van-passport.webp", alt: "Bìa hộ chiếu phổ thông Việt Nam màu xanh", poster: false },
 ];
 
-export function Banner({ image, alt, label, value }: { image: string; alt: string; label: string; value: string }) {
+export function Banner({ image, alt }: { image: string; alt: string }) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -45,10 +45,13 @@ export function Banner({ image, alt, label, value }: { image: string; alt: strin
         ))}
       </div>
       <figcaption className={styles.bannerBar}>
-        <div className={styles.bannerBadge}><span><Clock3 size={23} aria-hidden="true" /></span><div>{label}<strong>{value}</strong></div></div>
         <div className={styles.bannerControls}>
           <button type="button" aria-label="Ảnh trước" onClick={() => move(-1)}><ChevronLeft size={19} /></button>
-          <span aria-live={paused || hovered ? "polite" : "off"} aria-atomic="true">{currentIndex + 1} / {slides.length}</span>
+          <div className={styles.bannerDots} aria-label="Chọn ảnh">
+            {slides.map((slide, index) => (
+              <button key={slide.src} type="button" aria-label={"Ảnh " + (index + 1)} aria-current={index === currentIndex ? "true" : undefined} onClick={() => setActive(index)} />
+            ))}
+          </div>
           <button type="button" aria-label="Ảnh sau" onClick={() => move(1)}><ChevronRight size={19} /></button>
           <button className={styles.autoplayControl} type="button" aria-label={paused ? "Tiếp tục chuyển ảnh tự động" : "Tạm dừng chuyển ảnh tự động"} onClick={() => setPaused((current) => !current)}>
             {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}

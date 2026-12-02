@@ -20,14 +20,25 @@ const passportCases = [
 ];
 
 const questions = [
-  ["Gói làm nhanh 3 ngày áp dụng thế nào?", "Hãy cho chúng tôi biết ngày bạn cần hộ chiếu. Cẩm Vân sẽ kiểm tra thông tin hồ sơ và xác nhận khả năng áp dụng gói 3 ngày trước khi bạn lựa chọn."],
+  ["Tôi đã có lịch khởi hành. Có thể được tư vấn riêng không?", "Có. Hãy cho Cẩm Vân biết ngày cần nhận hộ chiếu và tình trạng hồ sơ để cùng xem phương án phù hợp."],
   ["Tôi có thể liên hệ từ tỉnh khác không?", "Có. Bạn có thể gọi hoặc gửi email để được tư vấn hồ sơ hộ chiếu online từ bất kỳ tỉnh, thành nào."],
   ["Có hỗ trợ cấp lại hộ chiếu không?", "Có. Khi liên hệ, hãy cho biết hộ chiếu cũ đã hết hạn, bị mất hay cần cấp lại vì lý do khác để được hướng dẫn chuẩn bị hồ sơ phù hợp."],
   ["Tôi cần đổi hoặc cấp lại CCCD thì liên hệ thế nào?", "Gọi hoặc gửi email và cho biết bạn cần cấp mới, đổi hay cấp lại thẻ căn cước để được hướng dẫn."],
 ];
 
 
+export interface CustomerFeedback {
+  name: string;
+  message: string;
+  phone?: string;
+  rating?: number;
+  status?: "pending" | "approved";
+}
+
+const feedback: CustomerFeedback[] = [];
+
 export const defaultSite = {
+  feedback,
   "copy": {
     "mark": "CV",
     "brandPrefix": "Hộ chiếu",
@@ -35,18 +46,16 @@ export const defaultSite = {
     "blogNav": "Blog",
     "contactNav": "Liên hệ",
     "eyebrow": "Hỗ trợ trên toàn quốc",
-    "heroTitle": "Làm hộ chiếu",
+    "heroTitle": "Làm hộ chiếu nhanh",
     "heroAccent": "online",
-    "heroDescription": "Chuẩn bị và nộp hồ sơ từ xa với hướng dẫn từng bước. Có gói làm nhanh 3 ngày tùy hồ sơ.",
+    "heroDescription": "Cẩm Vân hỗ trợ chuẩn bị và nộp hồ sơ hộ chiếu trực tuyến trên toàn quốc, từ cấp lần đầu đến cấp lại.",
     "consult": "Tư vấn ngay",
     "servicesLink": "Xem dịch vụ",
     "image": "/images/cam-van-huong-dan.webp",
     "imageAlt": "Poster hướng dẫn cấp mới và cấp lại hộ chiếu, hotline Cẩm Vân 0379 672 661",
-    "fastLabel": "Gói làm nhanh",
-    "fastValue": "3 ngày",
     "services": "Dịch vụ",
-    "passport": "Hộ chiếu online toàn quốc",
-    "passportDescription": "Hỗ trợ cấp mới, cấp lại và kiểm tra điều kiện áp dụng gói làm nhanh 3 ngày.",
+    "passport": "Làm hộ chiếu nhanh toàn quốc",
+    "passportDescription": "Tư vấn cấp mới, cấp lại và hướng dẫn nộp hồ sơ trực tuyến theo từng trường hợp.",
     "processLink": "Xem quy trình",
     "identity": "CCCD",
     "identityDescription": "Hướng dẫn chuẩn bị hồ sơ cấp mới, đổi hoặc cấp lại thẻ căn cước.",
@@ -55,19 +64,22 @@ export const defaultSite = {
     "casesIntro": "Chọn tình huống của bạn để xem các giấy tờ và bước cần chuẩn bị.",
     "readGuide": "Đọc hướng dẫn",
     "expressTitle": "Cần hộ chiếu trước ngày khởi hành?",
-    "expressText": "Cho Cẩm Vân biết ngày bạn cần nhận hộ chiếu và tình trạng hồ sơ. Chúng tôi sẽ trao đổi về khả năng áp dụng gói làm nhanh 3 ngày và chi phí trước khi bạn quyết định.",
+    "expressText": "Nếu đã có lịch khởi hành, hãy cho Cẩm Vân biết ngày cần hộ chiếu và tình trạng hồ sơ để được tư vấn phương án phù hợp.",
     "process": "Quy trình làm hộ chiếu online",
     "step": "Bước",
+    "feedbackTitle": "Phản hồi khách hàng",
+    "feedbackInvitation": "Bạn đã sử dụng dịch vụ của Cẩm Vân? Chúng tôi rất mong được nghe chia sẻ của bạn.",
+    "feedbackAction": "Gửi phản hồi qua Zalo",
     "faq": "Câu hỏi thường gặp",
     "blog": "Blog hướng dẫn thủ tục",
     "allArticles": "Xem tất cả bài viết",
     "footerName": "Hộ chiếu Cẩm Vân",
-    "footerText": "Hộ chiếu online toàn quốc và CCCD."
+    "footerText": "Hỗ trợ làm hộ chiếu nhanh toàn quốc và tư vấn CCCD."
   },
   "phoneNumber": "0379 672 661",
   "email": "lienhe@example.com",
-  "metaTitle": "Hộ chiếu Cẩm Vân | Hộ chiếu online toàn quốc, làm nhanh 3 ngày",
-  "metaDescription": "Hỗ trợ làm hộ chiếu online toàn quốc, có gói làm nhanh 3 ngày và tư vấn CCCD.",
+  "metaTitle": "Hộ chiếu Cẩm Vân | Làm hộ chiếu nhanh online toàn quốc",
+  "metaDescription": "Tư vấn làm hộ chiếu nhanh online trên toàn quốc, hỗ trợ cấp mới, cấp lại và hướng dẫn làm CCCD.",
   "blogDescription": "Chuẩn bị hồ sơ, chọn đúng thủ tục và theo dõi kết quả.",
   "backToArticles": "Tất cả bài viết",
   "contents": "Trong bài này",

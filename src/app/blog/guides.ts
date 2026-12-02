@@ -57,11 +57,11 @@ export const guides: Guide[] = [
   {
     slug: "can-ho-chieu-gap-3-ngay",
     topic: "Hộ chiếu",
-    title: "Cần hộ chiếu gấp trước chuyến đi? Nên hỏi gì trước khi chọn gói 3 ngày",
+    title: "Cần hộ chiếu trước chuyến đi? Những điều nên hỏi khi cần gấp",
     description: "Bốn câu hỏi để làm rõ thời gian, chi phí và cách nhận kết quả.",
     sections: [
       { title: "Cho biết lịch đi và tình trạng hồ sơ", text: "Khi hỏi Cẩm Vân, hãy nêu ngày cần nhận hộ chiếu, tỉnh hoặc thành nơi bạn đang ở và lý do nộp hồ sơ. Các thông tin này giúp tư vấn sát trường hợp của bạn." },
-      { title: "Xác nhận phạm vi gói dịch vụ", text: "Khả năng áp dụng gói 3 ngày được trao đổi theo từng hồ sơ. Kết quả và thời hạn giải quyết chính thức do cơ quan có thẩm quyền xác định.", items: ["Mốc 3 ngày bắt đầu tính từ lúc nào?", "Thời gian dự kiến đã tính việc bổ sung hồ sơ hoặc vận chuyển chưa?", "Lệ phí nhà nước, phí dịch vụ và phí chuyển phát được tính riêng thế nào?", "Nếu lịch thay đổi, bạn sẽ nhận thông báo qua kênh nào?"] },
+      { title: "Trao đổi về thời gian dự kiến", text: "Nếu cần hộ chiếu gấp, hãy trao đổi về phương án phù hợp với hồ sơ và lịch đi của bạn. Kết quả và thời hạn giải quyết chính thức do cơ quan có thẩm quyền xác định.", items: ["Thời gian dự kiến được tính từ thời điểm nào?", "Thời gian dự kiến đã tính việc bổ sung hồ sơ hoặc vận chuyển chưa?", "Lệ phí nhà nước, phí dịch vụ và phí chuyển phát được tính riêng thế nào?", "Nếu lịch thay đổi, bạn sẽ nhận thông báo qua kênh nào?"] },
       { title: "Theo dõi trên kênh chính thức", text: "Sau khi hồ sơ được tiếp nhận, lưu mã hồ sơ và xem thông báo mới nhất trên cổng. Kiểm tra phương thức nhận trước khi chốt lịch đi." },
     ],
     sources: [{ label: "Thời hạn và cách thức giải quyết thủ tục cấp hộ chiếu", href: passportSource }],

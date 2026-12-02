@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { guides, type Guide } from "@/app/blog/guides";
 import { importedGuides } from "@/app/blog/imported-guides";
-import { defaultSite } from "./content-defaults";
+import { defaultSite, type CustomerFeedback } from "./content-defaults";
 
 export interface Content {
   site: typeof defaultSite;
@@ -11,7 +11,7 @@ export interface Content {
   edition?: number;
 }
 
-const edition = 2;
+const edition = 3;
 const defaults: Content = { site: defaultSite, guides: [...guides, ...importedGuides], edition };
 const file = resolve(/* turbopackIgnore: true */ process.env.CONTENT_FILE || ".content/site.json");
 let pending = Promise.resolve();
@@ -19,16 +19,41 @@ let pending = Promise.resolve();
 export async function getContent(): Promise<Content> {
   try {
     const stored = JSON.parse(await readFile(/* turbopackIgnore: true */ file, "utf8")) as Content;
+    stored.site = {
+      ...stored.site,
+      feedback: stored.site.feedback ?? [],
+      copy: { ...defaultSite.copy, ...stored.site.copy },
+    };
     if (stored.edition === edition) return stored;
     const { site } = stored;
-    if (site.phoneNumber.replace(/\D/g, "") === "0900000000") site.phoneNumber = defaultSite.phoneNumber;
-    if (site.copy.image === "/images/cam-van-passport.webp") {
+    if (stored.edition !== 2 && site.phoneNumber.replace(/\D/g, "") === "0900000000") site.phoneNumber = defaultSite.phoneNumber;
+    if (stored.edition !== 2 && site.copy.image === "/images/cam-van-passport.webp") {
       site.copy.image = defaultSite.copy.image;
       site.copy.imageAlt = defaultSite.copy.imageAlt;
     }
-    if (stored.edition === 1) return { ...stored, edition };
-    const existing = new Set(stored.guides.map(({ slug }) => slug));
-    return { ...stored, guides: [...stored.guides, ...importedGuides.filter(({ slug }) => !existing.has(slug))], edition };
+    const updates: Record<string, string> = {
+      "Chuẩn bị và nộp hồ sơ từ xa với hướng dẫn từng bước. Có gói làm nhanh 3 ngày tùy hồ sơ.": "Cẩm Vân hỗ trợ chuẩn bị và nộp hồ sơ hộ chiếu trực tuyến trên toàn quốc, từ cấp lần đầu đến cấp lại.",
+      "Hỗ trợ cấp mới, cấp lại và kiểm tra điều kiện áp dụng gói làm nhanh 3 ngày.": "Tư vấn cấp mới, cấp lại và hướng dẫn nộp hồ sơ trực tuyến theo từng trường hợp.",
+      "Cho Cẩm Vân biết ngày bạn cần nhận hộ chiếu và tình trạng hồ sơ. Chúng tôi sẽ trao đổi về khả năng áp dụng gói làm nhanh 3 ngày và chi phí trước khi bạn quyết định.": "Nếu đã có lịch khởi hành, hãy cho Cẩm Vân biết ngày cần hộ chiếu và tình trạng hồ sơ để được tư vấn phương án phù hợp.",
+      "Hộ chiếu Cẩm Vân | Hộ chiếu online toàn quốc, làm nhanh 3 ngày": "Hộ chiếu Cẩm Vân | Làm hộ chiếu nhanh online toàn quốc",
+      "Hỗ trợ làm hộ chiếu online toàn quốc, có gói làm nhanh 3 ngày và tư vấn CCCD.": "Tư vấn làm hộ chiếu nhanh online trên toàn quốc, hỗ trợ cấp mới, cấp lại và hướng dẫn làm CCCD.",
+      "Gói làm nhanh 3 ngày áp dụng thế nào?": "Tôi đã có lịch khởi hành. Có thể được tư vấn riêng không?",
+      "Hãy cho chúng tôi biết ngày bạn cần hộ chiếu. Cẩm Vân sẽ kiểm tra thông tin hồ sơ và xác nhận khả năng áp dụng gói 3 ngày trước khi bạn lựa chọn.": "Có. Hãy cho Cẩm Vân biết ngày cần nhận hộ chiếu và tình trạng hồ sơ để cùng xem phương án phù hợp.",
+      "Cần hộ chiếu gấp trước chuyến đi? Nên hỏi gì trước khi chọn gói 3 ngày": "Cần hộ chiếu trước chuyến đi? Những điều nên hỏi khi cần gấp",
+      "Xác nhận phạm vi gói dịch vụ": "Trao đổi về thời gian dự kiến",
+      "Khả năng áp dụng gói 3 ngày được trao đổi theo từng hồ sơ. Kết quả và thời hạn giải quyết chính thức do cơ quan có thẩm quyền xác định.": "Nếu cần hộ chiếu gấp, hãy trao đổi về phương án phù hợp với hồ sơ và lịch đi của bạn. Kết quả và thời hạn giải quyết chính thức do cơ quan có thẩm quyền xác định.",
+      "Mốc 3 ngày bắt đầu tính từ lúc nào?": "Thời gian dự kiến được tính từ thời điểm nào?",
+      "Làm hộ chiếu": "Làm hộ chiếu nhanh",
+      "Hộ chiếu online toàn quốc": "Làm hộ chiếu nhanh toàn quốc",
+      "Hộ chiếu online toàn quốc và CCCD.": "Hỗ trợ làm hộ chiếu nhanh toàn quốc và tư vấn CCCD."
+    };
+    const revised = JSON.parse(JSON.stringify(stored, (key, value: unknown) => {
+      if (key === "fastLabel" || key === "fastValue") return undefined;
+      return typeof value === "string" && Object.hasOwn(updates, value) ? updates[value] : value;
+    })) as Content;
+    if (stored.edition === 1 || stored.edition === 2) return { ...revised, edition };
+    const existing = new Set(revised.guides.map(({ slug }) => slug));
+    return { ...revised, guides: [...revised.guides, ...importedGuides.filter(({ slug }) => !existing.has(slug))], edition };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return defaults;
     throw error;
@@ -88,24 +113,65 @@ function validContent(value: unknown): value is Content {
     && list(site.steps, (row) => record(row) && string(row.title) && string(row.text))
     && list(site.passportCases, (row) => record(row) && string(row.title) && string(row.text)
       && typeof row.slug === "string" && (row.slug === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug)))
+    && list(site.feedback, (row) => record(row) && string(row.name) && string(row.message)
+      && (row.phone === undefined || (typeof row.phone === "string" && normalizeFeedbackPhone(row.phone) !== undefined))
+      && (row.rating === undefined || validRating(row.rating))
+      && (row.status === undefined || row.status === "pending" || row.status === "approved"))
     && list(site.questions, (row) => Array.isArray(row) && row.length === 2 && row.every(string));
 }
 
-export async function saveContent(payload: unknown, expected: string): Promise<{ error: string } | { revision: string; error?: undefined }> {
-  if (!validContent(payload)) return { error: "Nội dung không hợp lệ. Kiểm tra trường bắt buộc, đường dẫn ảnh, liên kết và slug trùng." };
-  const operation = pending.then(async () => {
-    if (revision(await getContent()) !== expected) return { error: "Nội dung đã thay đổi. Hãy tải lại trang trước khi lưu." };
-    await mkdir(dirname(file), { recursive: true });
-    const content = { ...payload, edition };
-    const temp = file + "." + randomUUID();
-    try {
-      await writeFile(temp, JSON.stringify(content, null, 2), { encoding: "utf8", mode: 0o600 });
-      await rename(temp, file);
-    } finally {
-      await rm(temp, { force: true });
-    }
-    return { revision: revision(content) };
-  });
+function normalizeFeedbackPhone(value: string) {
+  if (!/^\+?[0-9 .()-]{9,20}$/.test(value)) return undefined;
+  const digits = value.replace(/\D/g, "").replace(/^84(?=\d{9}$)/, "0");
+  return /^0\d{9}$/.test(digits) ? digits : undefined;
+}
+
+function validRating(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
+}
+
+function serialize<T>(write: () => Promise<T>) {
+  const operation = pending.then(write);
   pending = operation.then(() => undefined, () => undefined);
   return operation;
+}
+
+async function persist(content: Content) {
+  await mkdir(dirname(file), { recursive: true });
+  const temp = file + "." + randomUUID();
+  try {
+    await writeFile(temp, JSON.stringify(content, null, 2), { encoding: "utf8", mode: 0o600 });
+    await rename(temp, file);
+  } finally {
+    await rm(temp, { force: true });
+  }
+}
+
+export async function saveContent(payload: unknown, expected: string): Promise<{ error: string } | { revision: string }> {
+  if (!validContent(payload)) return { error: "Nội dung không hợp lệ. Kiểm tra trường bắt buộc, đường dẫn ảnh, liên kết và slug trùng." };
+  return serialize(async () => {
+    if (revision(await getContent()) !== expected) return { error: "Nội dung đã thay đổi. Hãy tải lại trang trước khi lưu." };
+    const content = { ...payload, edition };
+    await persist(content);
+    return { revision: revision(content) };
+  });
+}
+
+export async function queueFeedback(name: string, phoneInput: string, message: string, rating: number) {
+  const phone = normalizeFeedbackPhone(phoneInput);
+  if (!phone) return "Vui lòng nhập số điện thoại Việt Nam hợp lệ.";
+  if (!name || name.length > 60 || message.length < 10 || message.length > 800 || !validRating(rating)) {
+    return "Nhập tên hiển thị, chọn số sao và viết nhận xét từ 10 đến 800 ký tự.";
+  }
+  return serialize(async () => {
+    const content = await getContent();
+    const feedback = content.site.feedback;
+    if (feedback.some((entry) => entry.phone === phone && entry.name === name && entry.message === message && entry.rating === rating)) return "";
+    if (feedback.length >= 200 || feedback.filter(({ status }) => status === "pending").length >= 50) {
+      return "Hệ thống đang có nhiều phản hồi. Bạn có thể gửi qua Zalo.";
+    }
+    const entry: CustomerFeedback = { name, phone, message, rating, status: "pending" };
+    await persist({ ...content, site: { ...content.site, feedback: [entry, ...feedback] } });
+    return "";
+  });
 }

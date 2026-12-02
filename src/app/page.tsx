@@ -1,4 +1,5 @@
 import { Banner } from "./banner";
+import { FeedbackForm } from "./feedback-form";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, ClipboardList, Clock3, Globe2, IdCard, Mail, Menu, Phone, Plus, Send } from "lucide-react";
 import { ScrollEffects } from "./scroll-effects";
@@ -17,6 +18,8 @@ export default async function Home() {
   const { site, guides } = await getContent();
   const { copy, navigation, steps, passportCases, questions, phoneNumber, email } = site;
   const phone = "tel:" + phoneNumber.replace(/[^+0-9]/g, "");
+  const publishedFeedback = site.feedback.filter(({ status }) => status !== "pending");
+  const zalo = "https://zalo.me/" + phoneNumber.replace(/\D/g, "").replace(/^84(?=\d{9}$)/, "0");
   return (
     <div className={styles.site}>
       <ScrollEffects />
@@ -47,7 +50,7 @@ export default async function Home() {
                 <a className={styles.secondary} href="#dich-vu">{copy.servicesLink} <ArrowDown size={16} aria-hidden="true" /></a>
               </div>
             </div>
-            <Banner image={copy.image} alt={copy.imageAlt} label={copy.fastLabel} value={copy.fastValue} />
+            <Banner image={copy.image} alt={copy.imageAlt} />
           </div>
         </section>
 
@@ -120,6 +123,30 @@ export default async function Home() {
                 <p>{answer}</p>
               </details>
             ))}
+          </div>
+        </section>
+        <section className={[styles.section, styles.wrap, styles.feedback].join(" ")} aria-labelledby="feedback-title">
+          <h2 id="feedback-title">{copy.feedbackTitle}</h2>
+          {publishedFeedback.length > 0 && <div className={styles.caseGrid}>
+            {publishedFeedback.map(({ name, message, rating, phone }, index) => {
+              const digits = phone?.replace(/\D/g, "").replace(/^84(?=\d{9}$)/, "0");
+              const maskedPhone = digits?.length === 10 ? digits.slice(0, 2) + "xxxxx" + digits.slice(-3) : undefined;
+              return (
+              <figure className={styles.case} key={index} data-scroll-reveal>
+                {rating !== undefined && <p className={styles.reviewStars} aria-label={rating + " trên 5 sao"}>
+                  <span aria-hidden="true">{"★".repeat(rating) + "☆".repeat(5 - rating)}</span>
+                </p>}
+                <blockquote>{message}</blockquote>
+                <figcaption>{name}{maskedPhone && <span className={styles.reviewPhone}>{maskedPhone}</span>}</figcaption>
+              </figure>
+              );
+            })}
+          </div>}
+          {publishedFeedback.length === 0 && <p>Chưa có đánh giá được duyệt.</p>}
+          <FeedbackForm />
+          <div className={styles.feedbackInvite}>
+            <p>{copy.feedbackInvitation}</p>
+            <a className={styles.button} href={zalo}>{copy.feedbackAction} <ArrowUpRight size={17} aria-hidden="true" /></a>
           </div>
         </section>
         <section className={`${styles.section} ${styles.process}`} aria-labelledby="blog-title">

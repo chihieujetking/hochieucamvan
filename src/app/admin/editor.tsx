@@ -9,11 +9,12 @@ const copyLabels: Record<keyof Content["site"]["copy"], string> = {
   mark: "Chữ trên biểu tượng", brandPrefix: "Dòng đầu thương hiệu", brandName: "Tên thương hiệu", blogNav: "Tên menu Blog",
   contactNav: "Tên menu liên hệ", eyebrow: "Dòng giới thiệu trên tiêu đề", heroTitle: "Tiêu đề chính", heroAccent: "Chữ nhấn trong tiêu đề",
   heroDescription: "Mô tả đầu trang", consult: "Nút tư vấn", servicesLink: "Nút xem dịch vụ", image: "Đường dẫn ảnh đầu trang trong public",
-  imageAlt: "Mô tả ảnh cho trình đọc màn hình", fastLabel: "Nhãn gói nhanh", fastValue: "Thời gian gói nhanh", services: "Tiêu đề mục dịch vụ",
+  imageAlt: "Mô tả ảnh cho trình đọc màn hình", services: "Tiêu đề mục dịch vụ",
   passport: "Tên dịch vụ hộ chiếu", passportDescription: "Mô tả dịch vụ hộ chiếu", processLink: "Nút xem quy trình",
   identity: "Tên dịch vụ CCCD", identityDescription: "Mô tả dịch vụ CCCD", identityLink: "Nút tư vấn CCCD", cases: "Tiêu đề mục hồ sơ",
   casesIntro: "Giới thiệu mục hồ sơ", readGuide: "Nút đọc hướng dẫn", expressTitle: "Tiêu đề khối làm nhanh",
   expressText: "Nội dung khối làm nhanh", process: "Tiêu đề quy trình", step: "Nhãn mỗi bước", faq: "Tiêu đề câu hỏi",
+  feedbackTitle: "Tiêu đề mục phản hồi", feedbackInvitation: "Lời mời gửi phản hồi", feedbackAction: "Nhãn nút gửi phản hồi",
   blog: "Tiêu đề Blog", allArticles: "Nút xem toàn bộ bài viết", footerName: "Tên ở chân trang", footerText: "Mô tả ở chân trang",
 };
 
@@ -21,7 +22,7 @@ const siteLabels = {
   phoneNumber: "Số điện thoại", email: "Email", metaTitle: "Tiêu đề tìm kiếm trang chủ", metaDescription: "Mô tả tìm kiếm trang chủ",
   blogDescription: "Giới thiệu Blog", backToArticles: "Nút trở về danh sách bài", contents: "Tiêu đề mục lục",
   sources: "Tiêu đề nguồn", related: "Tiêu đề bài liên quan",
-} satisfies Record<Exclude<keyof Content["site"], "copy" | "navigation" | "steps" | "passportCases" | "questions">, string>;
+} satisfies Record<Exclude<keyof Content["site"], "copy" | "feedback" | "navigation" | "steps" | "passportCases" | "questions">, string>;
 
 function Field({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return <label className="grid gap-1 font-medium">
@@ -91,6 +92,7 @@ export function Editor({ initial, initialRevision }: { initial: Content; initial
     </div>
     <fieldset disabled={busy} className="grid gap-5">
       {tab === "site" ? <>
+        <a href="#phan-hoi" className="justify-self-start underline">Đến mục duyệt đánh giá</a>
         <div className="grid gap-3 sm:grid-cols-2">
           {(Object.keys(siteLabels) as (keyof typeof siteLabels)[]).map((key) =>
             <Field key={key} label={siteLabels[key]} value={site[key]} onChange={(value) => siteChange({ [key]: value })} />)}
@@ -143,6 +145,27 @@ export function Editor({ initial, initialRevision }: { initial: Content; initial
               </select>
             </label>
           </>} />
+        <section id="phan-hoi" className="grid scroll-mt-4 gap-3">
+          <p>{site.feedback.filter(({ status }) => status === "pending").length} đánh giá chờ duyệt. Chọn trạng thái và bấm Lưu thay đổi để cập nhật trang chủ.</p>
+          <ListEditor title="Phản hồi khách hàng" rows={site.feedback} empty={{ name: "", message: "", rating: 5, status: "pending" }} update={(feedback) => siteChange({ feedback })}
+          render={(row, change) => <>
+            <Field label="Tên hiển thị (đã có đồng ý công khai)" value={row.name} onChange={(name) => change({ ...row, name })} />
+            <Field label="Số điện thoại (chỉ quản trị)" value={row.phone ?? ""} onChange={(phone) => change({ ...row, phone: phone.trim() || undefined })} />
+            <Field label="Nội dung phản hồi" value={row.message} onChange={(message) => change({ ...row, message })} />
+            <label className="grid gap-1">Số sao
+              <select className="rounded border p-2" value={row.rating ?? ""} onChange={(event) => change({ ...row, rating: event.target.value ? Number(event.target.value) : undefined })}>
+                <option value="">Không có điểm</option>
+                {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} sao</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1">Trạng thái
+              <select className="rounded border p-2" value={row.status ?? "approved"} onChange={(event) => change({ ...row, status: event.target.value === "approved" ? "approved" : "pending" })}>
+                <option value="pending">Chờ duyệt / Ẩn</option>
+                <option value="approved">Đã duyệt / Công khai</option>
+              </select>
+            </label>
+          </>} />
+        </section>
         <ListEditor title="Câu hỏi thường gặp" rows={site.questions} empty={["", ""]} update={(questions) => siteChange({ questions })}
           render={([q, a], change) => <><Field label="Câu hỏi" value={q} onChange={(value) => change([value, a])} /><Field label="Câu trả lời" value={a} onChange={(value) => change([q, value])} /></>} />
       </> : <>
