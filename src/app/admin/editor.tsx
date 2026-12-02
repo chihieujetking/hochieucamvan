@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useTransition } from "react";
 import type { Content } from "@/lib/content";
 import type { Guide } from "@/app/blog/guides";
@@ -19,7 +20,7 @@ const copyLabels: Record<keyof Content["site"]["copy"], string> = {
 };
 
 const siteLabels = {
-  phoneNumber: "Số điện thoại", email: "Email", metaTitle: "Tiêu đề tìm kiếm trang chủ", metaDescription: "Mô tả tìm kiếm trang chủ",
+  phoneNumber: "Số điện thoại", email: "Email", facebook: "Liên kết Facebook", metaTitle: "Tiêu đề tìm kiếm trang chủ", metaDescription: "Mô tả tìm kiếm trang chủ",
   blogDescription: "Giới thiệu Blog", backToArticles: "Nút trở về danh sách bài", contents: "Tiêu đề mục lục",
   sources: "Tiêu đề nguồn", related: "Tiêu đề bài liên quan",
 } satisfies Record<Exclude<keyof Content["site"], "copy" | "feedback" | "navigation" | "steps" | "passportCases" | "questions">, string>;
@@ -72,6 +73,34 @@ export function Editor({ initial, initialRevision }: { initial: Content; initial
     setSelected(guides.length);
   }
 
+  function uploadImages(files: File[], onComplete: (images: { src: string; alt: string; caption: string }[]) => void) {
+    if (files.length === 0) return;
+    setNotice("");
+    startTransition(async () => {
+      const images: { src: string; alt: string; caption: string }[] = [];
+      const failures: string[] = [];
+      for (const file of files) {
+        if (file.size > 8 * 1024 * 1024) {
+          failures.push(file.name);
+          continue;
+        }
+        try {
+          const body = new FormData();
+          body.set("image", file);
+          const response = await fetch("/admin/media", { method: "POST", body });
+          const result = await response.json() as { src?: string };
+          if (response.ok && result.src) images.push({ src: result.src, alt: "", caption: "" });
+          else failures.push(file.name);
+        } catch {
+          failures.push(file.name);
+        }
+      }
+      if (images.length) onComplete(images);
+      if (failures.length) setNotice("Chưa tải được ảnh: " + failures.join(", "));
+      else setNotice("Đã chèn ảnh. Bấm Lưu thay đổi để cập nhật bài.");
+    });
+  }
+
   function submit() {
     setNotice("");
     startTransition(async () => {
@@ -87,8 +116,8 @@ export function Editor({ initial, initialRevision }: { initial: Content; initial
 
   return <div className="grid gap-5">
     <div className="flex flex-wrap gap-3">
-      <button type="button" aria-pressed={tab === "site"} className="rounded border px-4 py-2 aria-pressed:bg-emerald-100" onClick={() => setTab("site")}>Nội dung website</button>
-      <button type="button" aria-pressed={tab === "blog"} className="rounded border px-4 py-2 aria-pressed:bg-emerald-100" onClick={() => setTab("blog")}>Bài viết Blog ({guides.length})</button>
+      <button type="button" disabled={busy} aria-pressed={tab === "site"} className="rounded border px-4 py-2 aria-pressed:bg-emerald-100" onClick={() => setTab("site")}>Nội dung website</button>
+      <button type="button" disabled={busy} aria-pressed={tab === "blog"} className="rounded border px-4 py-2 aria-pressed:bg-emerald-100" onClick={() => setTab("blog")}>Bài viết Blog ({guides.length})</button>
     </div>
     <fieldset disabled={busy} className="grid gap-5">
       {tab === "site" ? <>
@@ -185,6 +214,12 @@ export function Editor({ initial, initialRevision }: { initial: Content; initial
             guides: guides.map((entry, index) => index === selected ? { ...entry, slug } : entry),
             site: { ...site, passportCases: site.passportCases.map((row) => guide.slug && row.slug === guide.slug ? { ...row, slug } : row) },
           })} />
+          <label className="grid gap-1">Thứ tự ưu tiên
+            <input type="number" min={1} max={9999} step={1} className="rounded border p-2" value={guide.priority ?? ""}
+              placeholder="Bỏ trống để hiển thị ngẫu nhiên"
+              onChange={(event) => guideChange({ priority: event.target.value ? Number(event.target.value) : undefined })} />
+            <span className="text-sm">Số nhỏ hơn xuất hiện trước. Các bài không đặt số được xáo trộn phía sau.</span>
+          </label>
           <Field label="Mô tả bài viết" value={guide.description} onChange={(description) => guideChange({ description })} />
           <label className="grid gap-1">Chủ đề
             <select className="rounded border p-2" value={guide.topic} onChange={(event) => guideChange({ topic: event.target.value === "CCCD" ? "CCCD" : "Hộ chiếu" })}>
@@ -196,6 +231,27 @@ export function Editor({ initial, initialRevision }: { initial: Content; initial
               <Field label="Tiêu đề phần" value={row.title} onChange={(title) => change({ ...row, title })} />
               <label className="grid gap-1">Nội dung<textarea className="rounded border p-2" rows={4} value={row.text} onChange={(event) => change({ ...row, text: event.target.value })} /></label>
               <label className="grid gap-1">Các ý gạch đầu dòng (mỗi ý một dòng)<textarea className="rounded border p-2" rows={3} value={row.items?.join("\n") ?? ""} onChange={(event) => change({ ...row, items: event.target.value === "" ? undefined : event.target.value.split("\n") })} /></label>
+              <label className="grid gap-1">Chèn ảnh vào phần này (JPG, PNG, WebP, tối đa 8 MB mỗi ảnh)
+                <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+                  const files = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  uploadImages(files, (images) => change({ ...row, images: [...(row.images ?? []), ...images] }));
+                }} />
+              </label>
+              {(row.images ?? []).map((image, index) => (
+                <div className="grid gap-2 rounded border p-3" key={image.src}>
+                  <Image src={image.src} alt={image.alt} width={240} height={160} unoptimized className="h-auto w-36 rounded" />
+                  <Field label="Mô tả ảnh" value={image.alt} onChange={(alt) => change({
+                    ...row, images: row.images?.map((item, position) => position === index ? { ...item, alt } : item),
+                  })} />
+                  <Field label="Chú thích ảnh" value={image.caption} onChange={(caption) => change({
+                    ...row, images: row.images?.map((item, position) => position === index ? { ...item, caption } : item),
+                  })} />
+                  <button type="button" className="justify-self-start text-red-700 underline" onClick={() => change({
+                    ...row, images: row.images?.filter((_, position) => position !== index),
+                  })}>Gỡ ảnh khỏi bài</button>
+                </div>
+              ))}
             </>} />
           <ListEditor title="Nguồn tham khảo" rows={guide.sources} empty={{ label: "", href: "" }} update={(sources) => guideChange({ sources })}
             render={(row, change) => <><Field label="Tên nguồn" value={row.label} onChange={(label) => change({ ...row, label })} /><Field label="URL" value={row.href} onChange={(href) => change({ ...row, href })} /></>} />

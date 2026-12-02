@@ -1,8 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { expandGuide } from "@/app/blog/guide-details";
 import { guides, type Guide } from "@/app/blog/guides";
 import { importedGuides } from "@/app/blog/imported-guides";
+import { articleImagePath } from "./article-media";
 import { defaultSite, type CustomerFeedback } from "./content-defaults";
 
 export interface Content {
@@ -11,8 +13,8 @@ export interface Content {
   edition?: number;
 }
 
-const edition = 4;
-const defaults: Content = { site: defaultSite, guides: [...guides, ...importedGuides], edition };
+const edition = 5;
+const defaults: Content = { site: defaultSite, guides: [...guides, ...importedGuides].map(expandGuide), edition };
 const file = resolve(/* turbopackIgnore: true */ process.env.CONTENT_FILE || ".content/site.json");
 let pending = Promise.resolve();
 
@@ -21,12 +23,15 @@ export async function getContent(): Promise<Content> {
     const stored = JSON.parse(await readFile(/* turbopackIgnore: true */ file, "utf8")) as Content;
     stored.site = {
       ...stored.site,
-      feedback: stored.edition === edition
+      facebook: stored.site.facebook ?? defaultSite.facebook,
+      feedback: (stored.edition ?? 0) >= 4
         ? stored.site.feedback ?? []
         : [...(stored.site.feedback ?? []), ...defaultSite.feedback].slice(0, 200),
       copy: { ...defaultSite.copy, ...stored.site.copy },
     };
-    if (stored.edition === edition || stored.edition === 3) return { ...stored, edition };
+    if (stored.edition === edition) return stored;
+    stored.guides = stored.guides.map(expandGuide);
+    if (stored.edition === 3 || stored.edition === 4) return { ...stored, edition };
     const { site } = stored;
     if (stored.edition !== 2 && site.phoneNumber.replace(/\D/g, "") === "0900000000") site.phoneNumber = defaultSite.phoneNumber;
     if (stored.edition !== 2 && site.copy.image === "/images/cam-van-passport.webp") {
@@ -55,7 +60,7 @@ export async function getContent(): Promise<Content> {
     })) as Content;
     if (stored.edition === 1 || stored.edition === 2) return { ...revised, edition };
     const existing = new Set(revised.guides.map(({ slug }) => slug));
-    return { ...revised, guides: [...revised.guides, ...importedGuides.filter(({ slug }) => !existing.has(slug))], edition };
+    return { ...revised, guides: [...revised.guides, ...importedGuides.filter(({ slug }) => !existing.has(slug)).map(expandGuide)], edition };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return defaults;
     throw error;
@@ -87,8 +92,13 @@ function guide(value: unknown) {
   return string(value.slug) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.slug)
     && (value.topic === "Hộ chiếu" || value.topic === "CCCD")
     && string(value.title) && string(value.description)
+    && (value.priority === undefined || (typeof value.priority === "number" && Number.isInteger(value.priority) && value.priority >= 1 && value.priority <= 9999))
     && list(value.sections, (section) => record(section) && string(section.title) && string(section.text)
-      && (section.items === undefined || list(section.items, string))) && value.sections.length > 0
+      && (section.items === undefined || list(section.items, string))
+      && (section.images === undefined || list(section.images, (image) => record(image)
+        && typeof image.src === "string" && articleImagePath.test(image.src)
+        && typeof image.alt === "string" && image.alt.length <= 300
+        && typeof image.caption === "string" && image.caption.length <= 500))) && value.sections.length > 0
     && list(value.sources, (source) => record(source) && string(source.label) && link(source.href));
 }
 
@@ -108,6 +118,7 @@ function validContent(value: unknown): value is Content {
   return Object.keys(defaultSite.copy).every((key) => key === "image" || string(copy[key]))
     && image(copy.image)
     && Object.entries(defaultSite).every(([key, item]) => typeof item !== "string" || string(site[key]))
+    && typeof site.facebook === "string" && /^https:\/\/(?:www\.)?facebook\.com\/[^\s]+$/i.test(site.facebook)
     && typeof site.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(site.email)
     && typeof site.phoneNumber === "string" && /^\+?[0-9 ()-]{7,24}$/.test(site.phoneNumber)
     && list(site.navigation, (row) => Array.isArray(row) && row.length === 2

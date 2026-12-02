@@ -1,0 +1,4 @@
+.strip { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; margin-inline-start:auto; color:inherit; font-size:.7rem; }
+.strip dl { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; }
+.strip dl div { display:flex; align-items:baseline; gap:3px; }
+.strip dd { font-weight:700; color:#efce8a; font-variant-numeric:tabular-nums; }

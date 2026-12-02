@@ -49,13 +49,6 @@
 .faq summary svg { flex:none; color:#246047; transition:transform .25s; }
 .faq[open] summary svg { transform:rotate(45deg); }
 .faq p { padding-bottom:14px; animation:enter .24s ease-out both; }
-.footer { padding-block:34px; background:var(--deep); color:#fffaf0; scroll-margin-top:76px; }
-.footerGrid { display:grid; align-items:center; justify-items:start; gap:21px; }
-.footer h2 { font-size:1.35rem; font-weight:800; }
-.footer p { color:#dce8e0; }
-.footerLinks { display:grid; gap:7px; }
-.footerLinks a { display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; }
-.footerLinks a:hover { text-decoration:underline; }
 .site a:focus-visible, .site summary:focus-visible { outline:3px solid #be7720; outline-offset:4px; }
 @keyframes enter { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
 @media (min-width:540px) { .services, .steps { grid-template-columns:repeat(2,minmax(0,1fr)); } }
@@ -68,7 +61,6 @@
   .heroGrid { grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr); }
   .steps { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .faqGrid { grid-template-columns:1fr 1.65fr; }
-  .footerGrid { grid-template-columns:1fr 1fr auto; }
 }
 
 @media (prefers-reduced-motion:reduce) { .site *, .site *::before, .site *::after { transition:none !important; animation:none !important; } }

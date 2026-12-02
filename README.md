@@ -173,3 +173,13 @@ Mục **Nội dung website** sửa thương hiệu, nội dung trang chủ, thô
 Mục **Bài viết Blog** cho phép thêm, sửa và xóa bài. Chọn **Lưu thay đổi** để cập nhật nội dung công khai.
 
 Nội dung được lưu trong `.content/site.json`. Có thể đặt `CONTENT_FILE` thành đường dẫn tuyệt đối trên ổ đĩa ghi được và lưu bền vững. Sao lưu tệp này khi chuyển máy chủ. Bản lưu local phù hợp với một tiến trình Node.js. Khi triển khai lên Vercel hoặc chạy nhiều instance, cần thay tầng lưu trữ bằng cơ sở dữ liệu dùng chung.
+
+## Ảnh trong bài Blog
+
+Ảnh tải từ trang quản trị được lưu trong thư mục `blog-media` cạnh tệp `CONTENT_FILE`.
+Khi triển khai trên Render, đặt cả hai trên ổ đĩa bền vững bằng cách cấu hình `CONTENT_FILE` trỏ vào ổ đó. Sao lưu tệp nội dung cùng thư mục ảnh.
+
+## Thống kê lượt ghé
+
+Thống kê lưu số lượt ghé theo ngày trong `visits.json`, cạnh `CONTENT_FILE`.
+Tuần bắt đầu từ thứ Hai và số liệu dùng múi giờ Việt Nam. Cookie phiên 30 phút giúp tránh cộng lại khi khách chuyển giữa trang chủ và Blog liên tục. Dữ liệu thống kê chỉ lưu tổng theo ngày.

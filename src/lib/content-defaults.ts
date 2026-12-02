@@ -103,6 +103,7 @@ export const defaultSite = {
   },
   "phoneNumber": "0379 672 661",
   "email": "lienhe@example.com",
+  "facebook": "https://www.facebook.com/share/1CQvyffLud/?mibextid=wwXIfr",
   "metaTitle": "Hộ chiếu Cẩm Vân | Làm hộ chiếu nhanh online toàn quốc",
   "metaDescription": "Tư vấn làm hộ chiếu nhanh online trên toàn quốc, hỗ trợ cấp mới, cấp lại và hướng dẫn làm CCCD.",
   "blogDescription": "Chuẩn bị hồ sơ, chọn đúng thủ tục và theo dõi kết quả.",

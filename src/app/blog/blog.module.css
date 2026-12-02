@@ -42,3 +42,10 @@
   .card::before, .article .cta { transition:none; }
   .article .cta:hover { translate:none; }
 }
+
+.card h2 { font-size:1.15rem; font-weight:780; line-height:1.35; margin-bottom:7px; }
+.card .cardTopic { font-size:.85rem; color:#20604b; font-weight:700; margin-bottom:7px; }
+.article .group p + p { margin-top:12px; }
+.articleImage { margin-block:16px; }
+.articleImage img { display:block; width:auto; max-width:100%; height:auto; margin-inline:auto; border-radius:14px; }
+.articleImage figcaption { text-align:center; font-size:.9rem; margin-top:6px; color:#475e54; }

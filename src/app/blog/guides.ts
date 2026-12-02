@@ -2,7 +2,14 @@ const passportSource = "https://dichvucong.bocongan.gov.vn/public/link-to/chi-ti
 const lostSource = "https://dichvucong.bocongan.gov.vn/bocongan/bothutuc/tthc?matt=36396";
 const identitySource = "https://dichvucong.bocongan.gov.vn/bocongan/bothutuc?linh_vuc=CAP_CCCD";
 
+export interface ArticleImage {
+  src: string;
+  alt: string;
+  caption: string;
+}
+
 interface Section {
+  images?: ArticleImage[];
   title: string;
   text: string;
   items?: string[];
@@ -10,6 +17,7 @@ interface Section {
 
 export interface Guide {
   slug: string;
+  priority?: number;
   topic: "Hộ chiếu" | "CCCD";
   title: string;
   description: string;
@@ -93,4 +101,3 @@ export const guides: Guide[] = [
     sources: [{ label: "Hướng dẫn cấp hộ chiếu phổ thông trong nước", href: passportSource }],
   },
 ];
-

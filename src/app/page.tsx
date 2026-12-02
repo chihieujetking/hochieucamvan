@@ -1,9 +1,11 @@
+import { SiteFooter } from "./site-footer";
 import { Banner } from "./banner";
 import { FeedbackForm } from "./feedback-form";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, ClipboardList, Clock3, Globe2, IdCard, Mail, Menu, Phone, Plus, Send } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, ClipboardList, Clock3, Globe2, IdCard, Menu, Phone, Plus, Send } from "lucide-react";
 import { ScrollEffects } from "./scroll-effects";
 import { getContent } from "@/lib/content";
+import { orderGuides } from "@/lib/guide-order";
 import styles from "./home.module.css";
 
 function Navigation({ navigation }: { navigation: string[][] }) {
@@ -16,7 +18,7 @@ const stepIcons = [Phone, ClipboardList, Send, BadgeCheck];
 
 export default async function Home() {
   const { site, guides } = await getContent();
-  const { copy, navigation, steps, passportCases, questions, phoneNumber, email } = site;
+  const { copy, navigation, steps, passportCases, questions, phoneNumber } = site;
   const phone = "tel:" + phoneNumber.replace(/[^+0-9]/g, "");
   const publishedFeedback = site.feedback.filter(({ status, sample }) => status !== "pending" && !sample);
   const sampleFeedback = site.feedback.filter(({ status, sample }) => status !== "pending" && sample);
@@ -166,7 +168,7 @@ export default async function Home() {
           <div className={styles.wrap}>
             <h2 id="blog-title">{copy.blog}</h2>
             <div className={styles.caseGrid}>
-              {guides.slice(-3).map((guide) => (
+              {orderGuides(guides).slice(0, 3).map((guide) => (
                 <article className={styles.case} key={guide.slug} data-scroll-reveal>
                   <h3><Link href={`/blog/${guide.slug}`}>{guide.title}</Link></h3>
                   <p>{guide.description}</p>
@@ -178,16 +180,7 @@ export default async function Home() {
         </section>
       </main>
 
-      <footer className={styles.footer} id="lien-he">
-        <div className={`${styles.wrap} ${styles.footerGrid}`}>
-          <div><h2>{copy.footerName}</h2><p>{copy.footerText}</p></div>
-          <div className={styles.footerLinks}>
-            <a href={phone}><Phone size={17} aria-hidden="true" /> {phoneNumber}</a>
-            <a href={`mailto:${email}`}><Mail size={17} aria-hidden="true" /> {email}</a>
-          </div>
-          <a className={styles.button} href={phone}>{copy.consult} <ArrowUpRight size={19} aria-hidden="true" /></a>
-        </div>
-      </footer>
+      <SiteFooter site={site} />
     </div>
   );
 }

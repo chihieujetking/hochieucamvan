@@ -1,0 +1,18 @@
+.footer { background:#102f28; color:#faf9f3; scroll-margin-top:76px; font-family:var(--font-sans); }
+.wrap { width:min(1180px, calc(100% - 36px)); margin-inline:auto; }
+.columns { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:24px; padding-block:32px; }
+.brand { font-size:1.25rem; font-weight:800; }
+.columns h2 { font-size:.9rem; font-weight:750; }
+.columns p, .columns ul { color:#d8e6dd; font-size:.875rem; margin-top:7px; }
+.columns ul { display:grid; gap:5px; }
+.contact a { display:inline-flex; align-items:center; gap:7px; overflow-wrap:anywhere; }
+.contact svg { flex:none; }
+.columns a:hover { color:#f2ca78; text-decoration:underline; text-underline-offset:3px; }
+.bottom { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 16px; border-top:1px solid #ffffff26; padding-block:12px; color:#c2d2c9; }
+.bottom small { font-size:.75rem; }
+
+.contact .social { display:flex; align-items:center; gap:8px; margin-top:5px; }
+.social a { display:grid; place-items:center; width:38px; height:38px; border:1px solid #ffffff44; border-radius:50%; color:#fff; text-decoration:none; transition:background-color .2s; }
+.social .zalo { font-size:.7rem; font-weight:800; background:#0759b1; }
+.social .facebook { font-size:1.35rem; font-weight:850; line-height:1; background:#2053a3; }
+.social a:hover { background:#083c77; color:#fff; text-decoration:none; }
