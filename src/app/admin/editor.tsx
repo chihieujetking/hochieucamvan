@@ -149,7 +149,8 @@ export function Editor({ initial, initialRevision }: { initial: Content; initial
           <p>{site.feedback.filter(({ status }) => status === "pending").length} đánh giá chờ duyệt. Chọn trạng thái và bấm Lưu thay đổi để cập nhật trang chủ.</p>
           <ListEditor title="Phản hồi khách hàng" rows={site.feedback} empty={{ name: "", message: "", rating: 5, status: "pending" }} update={(feedback) => siteChange({ feedback })}
           render={(row, change) => <>
-            <Field label="Tên hiển thị (đã có đồng ý công khai)" value={row.name} onChange={(name) => change({ ...row, name })} />
+            {row.sample && <p className="font-semibold text-red-700">Đánh giá mẫu</p>}
+            <Field label={row.sample ? "Tên mẫu" : "Tên hiển thị (đã có đồng ý công khai)"} value={row.name} onChange={(name) => change({ ...row, name })} />
             <Field label="Số điện thoại (chỉ quản trị)" value={row.phone ?? ""} onChange={(phone) => change({ ...row, phone: phone.trim() || undefined })} />
             <Field label="Nội dung phản hồi" value={row.message} onChange={(message) => change({ ...row, message })} />
             <label className="grid gap-1">Số sao

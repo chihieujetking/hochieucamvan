@@ -11,7 +11,7 @@ export interface Content {
   edition?: number;
 }
 
-const edition = 3;
+const edition = 4;
 const defaults: Content = { site: defaultSite, guides: [...guides, ...importedGuides], edition };
 const file = resolve(/* turbopackIgnore: true */ process.env.CONTENT_FILE || ".content/site.json");
 let pending = Promise.resolve();
@@ -21,10 +21,12 @@ export async function getContent(): Promise<Content> {
     const stored = JSON.parse(await readFile(/* turbopackIgnore: true */ file, "utf8")) as Content;
     stored.site = {
       ...stored.site,
-      feedback: stored.site.feedback ?? [],
+      feedback: stored.edition === edition
+        ? stored.site.feedback ?? []
+        : [...(stored.site.feedback ?? []), ...defaultSite.feedback].slice(0, 200),
       copy: { ...defaultSite.copy, ...stored.site.copy },
     };
-    if (stored.edition === edition) return stored;
+    if (stored.edition === edition || stored.edition === 3) return { ...stored, edition };
     const { site } = stored;
     if (stored.edition !== 2 && site.phoneNumber.replace(/\D/g, "") === "0900000000") site.phoneNumber = defaultSite.phoneNumber;
     if (stored.edition !== 2 && site.copy.image === "/images/cam-van-passport.webp") {
@@ -115,6 +117,7 @@ function validContent(value: unknown): value is Content {
       && typeof row.slug === "string" && (row.slug === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug)))
     && list(site.feedback, (row) => record(row) && string(row.name) && string(row.message)
       && (row.phone === undefined || (typeof row.phone === "string" && normalizeFeedbackPhone(row.phone) !== undefined))
+      && (row.sample === undefined || row.sample === true)
       && (row.rating === undefined || validRating(row.rating))
       && (row.status === undefined || row.status === "pending" || row.status === "approved"))
     && list(site.questions, (row) => Array.isArray(row) && row.length === 2 && row.every(string));

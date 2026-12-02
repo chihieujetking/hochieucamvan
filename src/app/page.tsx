@@ -18,7 +18,8 @@ export default async function Home() {
   const { site, guides } = await getContent();
   const { copy, navigation, steps, passportCases, questions, phoneNumber, email } = site;
   const phone = "tel:" + phoneNumber.replace(/[^+0-9]/g, "");
-  const publishedFeedback = site.feedback.filter(({ status }) => status !== "pending");
+  const publishedFeedback = site.feedback.filter(({ status, sample }) => status !== "pending" && !sample);
+  const sampleFeedback = site.feedback.filter(({ status, sample }) => status !== "pending" && sample);
   const zalo = "https://zalo.me/" + phoneNumber.replace(/\D/g, "").replace(/^84(?=\d{9}$)/, "0");
   return (
     <div className={styles.site}>
@@ -144,6 +145,18 @@ export default async function Home() {
           </div>}
           {publishedFeedback.length === 0 && <p>Chưa có đánh giá được duyệt.</p>}
           <FeedbackForm />
+          {sampleFeedback.length > 0 && <details className={styles.reviewForm}>
+            <summary>Mẫu viết đánh giá</summary>
+            <p className={styles.sampleReviewIntro}>Các câu dưới đây là mẫu minh họa để tham khảo khi viết phản hồi.</p>
+            <div className={styles.sampleReviewList}>
+              {sampleFeedback.map(({ name, message }, index) => (
+                <figure className={styles.case} key={index}>
+                  <blockquote>{message}</blockquote>
+                  <figcaption className={styles.sampleReviewName}>{name}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </details>}
           <div className={styles.feedbackInvite}>
             <p>{copy.feedbackInvitation}</p>
             <a className={styles.button} href={zalo}>{copy.feedbackAction} <ArrowUpRight size={17} aria-hidden="true" /></a>

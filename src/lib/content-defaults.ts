@@ -31,11 +31,36 @@ export interface CustomerFeedback {
   name: string;
   message: string;
   phone?: string;
+  sample?: true;
   rating?: number;
   status?: "pending" | "approved";
 }
 
-const feedback: CustomerFeedback[] = [];
+const exampleMessages = [
+  "Lần đầu làm hộ chiếu, mình hỏi hơi nhiều mà các bạn vẫn trả lời rất dễ thương. Đọc xong là biết cần chuẩn bị gì luôn.",
+  "Hộ chiếu hết hạn lâu rồi nên mình cứ ngại làm lại. Nhắn shop một lúc là hiểu phải bắt đầu từ đâu.",
+  "Mình không rành mấy bước nộp online. Bạn tư vấn chỉ từng chỗ cần bấm, làm theo thấy dễ hơn mình tưởng.",
+  "Ảnh mình chụp lúc đầu chưa ổn. Shop góp ý cụ thể chỗ cần sửa nên mình đỡ phải thử đi thử lại.",
+  "Sát ngày đi mới lo hộ chiếu nên mình sốt ruột lắm. Bạn nhân viên hỏi kỹ lịch bay rồi nói rõ phương án nào phù hợp với hồ sơ của mình.",
+  "Mình ưng nhất khoản hỏi giá. Bạn tư vấn nói rõ từng khoản ngay từ đầu, mình dễ cân nhắc.",
+  "Làm hộ chiếu cho bé, mình sợ sót giấy tờ. Các bạn gửi danh sách để mình kiểm từng món, tiện lắm.",
+  "Mất hộ chiếu nên lúc đầu mình rối thật sự. May có bạn chỉ rõ cần báo mất trước rồi mới chuẩn bị hồ sơ cấp lại.",
+  "Nộp xong mình cứ lo không biết xem tiến độ ở đâu. Nhắn hỏi thì được chỉ ngay cách tra mã hồ sơ.",
+  "Mình cứ tưởng mất thẻ căn cước là phải làm lại từ đầu. Bạn chăm sóc khách hàng giải thích dễ hiểu, còn gửi mình đúng mục để tra thủ tục cấp lại.",
+  "Mình sát ngày bay mới phát hiện hộ chiếu hết hạn, lúc đó cuống thật sự. Nhắn shop thì được trả lời nhanh, các bạn chỉ luôn việc nào cần làm trước.",
+  "Lịch công tác báo đột xuất, mình tưởng không xoay kịp. May là các bạn xử lý nhanh, hồ sơ có gì cần bổ sung cũng báo mình ngay.",
+  "Mình cần hộ chiếu gấp cho chuyến đi cùng gia đình. Từ lúc hỏi đến lúc nộp hồ sơ khá nhanh, đỡ được một khoản thời gian chạy tới chạy lui.",
+  "Ấn tượng nhất là tốc độ phản hồi. Mình nhắn hơi muộn mà bạn tư vấn vẫn hỏi kỹ ngày bay và hướng dẫn ngay những gì có thể chuẩn bị.",
+  "Hồ sơ của mình cần bổ sung đúng lúc đang gấp. Bạn nhân viên chỉ rõ chỗ cần sửa nên mình gửi lại được ngay, không phải đoán.",
+  "Mình nhận được hộ chiếu kịp chuyến đi, nhẹ cả người. Cảm ơn các bạn đã theo sát hồ sơ và báo mình khi có tin mới.",
+];
+
+const feedback: CustomerFeedback[] = exampleMessages.map((message, index) => ({
+  name: "Khách mẫu " + String(index + 1).padStart(2, "0"),
+  message,
+  status: "approved",
+  sample: true,
+}));
 
 export const defaultSite = {
   feedback,
