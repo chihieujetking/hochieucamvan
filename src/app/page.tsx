@@ -1,0 +1,153 @@
+import { Banner } from "./banner";
+import Link from "next/link";
+import { ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, ClipboardList, Clock3, Globe2, IdCard, Mail, Menu, Phone, Plus, Send } from "lucide-react";
+import { ScrollEffects } from "./scroll-effects";
+import { getContent } from "@/lib/content";
+import styles from "./home.module.css";
+
+function Navigation({ navigation }: { navigation: string[][] }) {
+  return navigation.map(([label, href]) => <a href={href} key={href}>{label}</a>);
+}
+
+export const dynamic = "force-dynamic";
+
+const stepIcons = [Phone, ClipboardList, Send, BadgeCheck];
+
+export default async function Home() {
+  const { site, guides } = await getContent();
+  const { copy, navigation, steps, passportCases, questions, phoneNumber, email } = site;
+  const phone = "tel:" + phoneNumber.replace(/[^+0-9]/g, "");
+  return (
+    <div className={styles.site}>
+      <ScrollEffects />
+      <header className={styles.header}>
+        <div className={`${styles.wrap} ${styles.headerInner}`}>
+          <Link className={styles.brand} href="/">
+            <span className={styles.mark}>{copy.mark}</span>
+            <span>{copy.brandPrefix}<strong>{copy.brandName}</strong></span>
+          </Link>
+          <nav className={styles.desktop} aria-label="Điều hướng chính"><Navigation navigation={navigation} /><Link href="/blog">{copy.blogNav}</Link></nav>
+          <a className={styles.headerContact} href={phone}><Phone size={16} aria-hidden="true" /> {phoneNumber}</a>
+          <details className={styles.mobile}>
+            <summary aria-label="Menu điều hướng"><Menu aria-hidden="true" /></summary>
+            <nav aria-label="Điều hướng di động"><Navigation navigation={navigation} /><Link href="/blog">{copy.blogNav}</Link><a href="#lien-he">{copy.contactNav}</a></nav>
+          </details>
+        </div>
+      </header>
+
+      <main>
+        <section className={styles.hero} aria-labelledby="hero-title">
+          <div className={`${styles.wrap} ${styles.heroGrid}`}>
+            <div className={styles.heroCopy}>
+              <p className={styles.eyebrow}><Globe2 size={16} aria-hidden="true" /> {copy.eyebrow}</p>
+              <h1 id="hero-title">{copy.heroTitle} <em>{copy.heroAccent}</em></h1>
+              <p className={styles.intro}>{copy.heroDescription}</p>
+              <div className={styles.actions}>
+                <a className={styles.button} href={phone}>{copy.consult} <ArrowUpRight size={19} aria-hidden="true" /></a>
+                <a className={styles.secondary} href="#dich-vu">{copy.servicesLink} <ArrowDown size={16} aria-hidden="true" /></a>
+              </div>
+            </div>
+            <Banner image={copy.image} alt={copy.imageAlt} label={copy.fastLabel} value={copy.fastValue} />
+          </div>
+        </section>
+
+        <section className={`${styles.section} ${styles.wrap}`} id="dich-vu">
+          <h2>{copy.services}</h2>
+          <div className={styles.services}>
+            <article className={styles.service} data-scroll-reveal>
+              <span className={styles.icon}><Globe2 aria-hidden="true" /></span>
+              <h3>{copy.passport}</h3>
+              <p>{copy.passportDescription}</p>
+              <a href="#quy-trinh">{copy.processLink} <ArrowRight size={17} aria-hidden="true" /></a>
+            </article>
+            <article className={styles.service} data-scroll-reveal>
+              <span className={styles.icon}><IdCard aria-hidden="true" /></span>
+              <h3>{copy.identity}</h3>
+              <p>{copy.identityDescription}</p>
+              <a href={phone}>{copy.identityLink} <ArrowRight size={17} aria-hidden="true" /></a>
+            </article>
+          </div>
+        </section>
+
+        <section className={styles.section} id="ho-so">
+          <div className={styles.wrap}>
+            <h2>{copy.cases}</h2>
+            <p className={styles.caseIntro}>{copy.casesIntro}</p>
+            <div className={styles.caseGrid}>
+              {passportCases.map(({ title, text, slug }) => (
+                <article className={styles.case} key={title} data-scroll-reveal>
+                  <ClipboardList aria-hidden="true" />
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                  {guides.some((guide) => guide.slug === slug) && <Link href={"/blog/" + slug}>{copy.readGuide} <ArrowRight size={15} aria-hidden="true" /></Link>}
+                </article>
+              ))}
+            </div>
+            <aside className={styles.express} data-scroll-reveal>
+              <Clock3 aria-hidden="true" />
+              <div>
+                <h3>{copy.expressTitle}</h3>
+                <p>{copy.expressText}</p>
+              </div>
+              <a className={styles.button} href={phone}>{copy.consult} <ArrowUpRight size={19} aria-hidden="true" /></a>
+            </aside>
+          </div>
+        </section>
+
+        <section className={`${styles.section} ${styles.process}`} id="quy-trinh">
+          <div className={styles.wrap}>
+            <h2>{copy.process}</h2>
+            <ol className={styles.steps}>
+              {steps.map(({ title, text }, index) => {
+                const Icon = stepIcons[index % stepIcons.length];
+                return (
+                <li key={title} data-scroll-reveal>
+                  <div className={styles.stepHead}><Icon aria-hidden="true" /><span>{copy.step} {index + 1}</span></div>
+                  <h3>{title}</h3><p>{text}</p>
+                </li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
+
+        <section className={`${styles.section} ${styles.wrap} ${styles.faqGrid}`} id="cau-hoi">
+          <h2>{copy.faq}</h2>
+          <div>
+            {questions.map(([question, answer]) => (
+              <details className={styles.faq} key={question} data-scroll-reveal>
+                <summary>{question}<Plus size={19} aria-hidden="true" /></summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+        <section className={`${styles.section} ${styles.process}`} aria-labelledby="blog-title">
+          <div className={styles.wrap}>
+            <h2 id="blog-title">{copy.blog}</h2>
+            <div className={styles.caseGrid}>
+              {guides.slice(-3).map((guide) => (
+                <article className={styles.case} key={guide.slug} data-scroll-reveal>
+                  <h3><Link href={`/blog/${guide.slug}`}>{guide.title}</Link></h3>
+                  <p>{guide.description}</p>
+                </article>
+              ))}
+            </div>
+            <Link className={`${styles.button} mt-6`} href="/blog">{copy.allArticles} <ArrowRight size={17} aria-hidden="true" /></Link>
+          </div>
+        </section>
+      </main>
+
+      <footer className={styles.footer} id="lien-he">
+        <div className={`${styles.wrap} ${styles.footerGrid}`}>
+          <div><h2>{copy.footerName}</h2><p>{copy.footerText}</p></div>
+          <div className={styles.footerLinks}>
+            <a href={phone}><Phone size={17} aria-hidden="true" /> {phoneNumber}</a>
+            <a href={`mailto:${email}`}><Mail size={17} aria-hidden="true" /> {email}</a>
+          </div>
+          <a className={styles.button} href={phone}>{copy.consult} <ArrowUpRight size={19} aria-hidden="true" /></a>
+        </div>
+      </footer>
+    </div>
+  );
+}
