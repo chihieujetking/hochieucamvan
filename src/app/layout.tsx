@@ -4,7 +4,7 @@ import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { site } = await getContent();
-  return { title: site.metaTitle, description: site.metaDescription };
+  return { metadataBase: new URL(site.publicUrl), title: site.metaTitle, description: site.metaDescription };
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

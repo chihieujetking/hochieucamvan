@@ -8,6 +8,8 @@ export interface VisitTotals {
   month: number;
 }
 
+export interface VisitDay { date: string; total: number }
+
 const file = join(dirname(resolve(/* turbopackIgnore: true */ process.env.CONTENT_FILE || ".content/site.json")), "visits.json");
 const vietnamOffset = 7 * 60 * 60 * 1000;
 let pending = Promise.resolve();
@@ -31,14 +33,26 @@ function countPeriods(daily: Record<string, number>, date: Date): VisitTotals {
   return totals;
 }
 
+async function readDaily(): Promise<Record<string, number>> {
+  try { return JSON.parse(await readFile(/* turbopackIgnore: true */ file, "utf8")); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw error;
+  }
+}
+
+export async function visitHistory(now = new Date()): Promise<VisitDay[]> {
+  const daily = await readDaily();
+  const local = now.getTime() + vietnamOffset;
+  return Array.from({ length: 30 }, (_, index) => {
+    const date = dateKey(new Date(local - (29 - index) * 86400000));
+    return { date, total: daily[date] ?? 0 };
+  });
+}
+
 export function recordVisit(increment: boolean, now = new Date()): Promise<VisitTotals> {
   const operation = pending.then(async () => {
-    let daily: Record<string, number> = {};
-    try {
-      daily = JSON.parse(await readFile(/* turbopackIgnore: true */ file, "utf8"));
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    }
+    const daily = await readDaily();
 
     if (increment) {
       const key = dateKey(new Date(now.getTime() + vietnamOffset));

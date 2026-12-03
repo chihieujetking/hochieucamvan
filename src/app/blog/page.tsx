@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ScrollEffects } from "../scroll-effects";
 import type { Metadata } from "next";
 import { getContent } from "@/lib/content";
-import { orderGuides } from "@/lib/guide-order";
+import { orderGuides, publishedGuides } from "@/lib/guide-order";
 import styles from "./blog.module.css";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Blog() {
-  const { site, guides } = await getContent();
+  const { site, guides: allGuides } = await getContent();
+  const guides = publishedGuides(allGuides);
   return (
     <>
       <main className={styles.shell}>

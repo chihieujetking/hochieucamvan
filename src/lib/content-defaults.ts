@@ -62,8 +62,19 @@ const feedback: CustomerFeedback[] = exampleMessages.map((message, index) => ({
   sample: true,
 }));
 
+export const homeSections = { hero: "Banner", services: "Dịch vụ", cases: "Hồ sơ", process: "Quy trình", faq: "Câu hỏi", feedback: "Đánh giá", blog: "Blog" };
+export type HomeSection = keyof typeof homeSections;
+
+export function enabledHomeLinks(layout: { key: HomeSection; visible: boolean }[], navigation: string[][]) {
+  const sections: Record<string, HomeSection> = { "#dich-vu": "services", "#ho-so": "cases", "#quy-trinh": "process", "#cau-hoi": "faq" };
+  return navigation.filter(([, href]) => layout.some(({ key, visible }) => visible && sections[href] === key));
+}
+
 export const defaultSite = {
+  homeLayout: (Object.keys(homeSections) as HomeSection[]).map((key) => ({ key, visible: true })),
   feedback,
+  publicUrl: "https://hochieucamvan.onrender.com",
+  announcement: { enabled: false, message: "", label: "", href: "/#lien-he" },
   "copy": {
     "mark": "CV",
     "brandPrefix": "Hộ chiếu",

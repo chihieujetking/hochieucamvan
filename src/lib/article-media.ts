@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
 const folder = join(dirname(resolve(/* turbopackIgnore: true */ process.env.CONTENT_FILE || ".content/site.json")), "blog-media");
@@ -33,6 +33,15 @@ export async function readArticleImage(name: string) {
     return { bytes: new Uint8Array(bytes), type: mediaType[match[1]] };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
+export async function listArticleImages() {
+  try {
+    return (await readdir(/* turbopackIgnore: true */ folder)).map((name) => "/blog/media/" + name).filter((url) => articleImagePath.test(url));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
   }
 }

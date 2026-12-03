@@ -18,6 +18,10 @@ interface Section {
 export interface Guide {
   slug: string;
   priority?: number;
+  status?: "draft" | "published" | "scheduled" | "trash";
+  publishAt?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   topic: "Hộ chiếu" | "CCCD";
   title: string;
   description: string;

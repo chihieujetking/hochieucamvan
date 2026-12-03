@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { saveContent } from "@/lib/content";
+import { contentHistory, recoverRevision, saveContent } from "@/lib/content";
 import { adminPassword, createSession, isAdmin, passwordMatches, sessionCookie, sessionLength } from "./auth";
 
 export async function login(form: FormData) {
@@ -32,9 +32,14 @@ export async function save(payload: string, expected: string) {
     revalidatePath("/");
     revalidatePath("/blog");
     revalidatePath("/blog/[slug]", "page");
-    return { revision: updated.revision };
+    return { revision: updated.revision, history: await contentHistory().catch(() => undefined) };
   } catch (error) {
     console.error("Could not save site content", error);
     return { error: "Không thể lưu. Kiểm tra quyền ghi của thư mục nội dung." };
   }
+}
+
+export async function loadRevision(id: string) {
+  if (!await isAdmin()) return null;
+  return recoverRevision(id).catch(() => null);
 }

@@ -5,6 +5,7 @@ import { ScrollEffects } from "../../scroll-effects";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getContent } from "@/lib/content";
+import { publishedGuides } from "@/lib/guide-order";
 import styles from "../blog.module.css";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -13,15 +14,17 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { site, guides } = await getContent();
+  const { site, guides: allGuides } = await getContent();
+  const guides = publishedGuides(allGuides);
   const guide = guides.find((entry) => entry.slug === slug);
   if (!guide) return {};
-  return { title: `${guide.title} | ${site.copy.footerName}`, description: guide.description };
+  return { title: guide.seoTitle || guide.title + " | " + site.copy.footerName, description: guide.seoDescription || guide.description, alternates: { canonical: "/blog/" + slug } };
 }
 
 export default async function Article({ params }: Props) {
   const { slug } = await params;
-  const { site, guides } = await getContent();
+  const { site, guides: allGuides } = await getContent();
+  const guides = publishedGuides(allGuides);
   const guide = guides.find((entry) => entry.slug === slug);
   if (!guide) notFound();
 

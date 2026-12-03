@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { expandGuide } from "@/app/blog/guide-details";
 import { guides, type Guide } from "@/app/blog/guides";
 import { importedGuides } from "@/app/blog/imported-guides";
 import { articleImagePath } from "./article-media";
-import { defaultSite, type CustomerFeedback } from "./content-defaults";
+import { defaultSite, homeSections, type CustomerFeedback } from "./content-defaults";
 
 export interface Content {
   site: typeof defaultSite;
@@ -16,12 +16,15 @@ export interface Content {
 const edition = 5;
 const defaults: Content = { site: defaultSite, guides: [...guides, ...importedGuides].map(expandGuide), edition };
 const file = resolve(/* turbopackIgnore: true */ process.env.CONTENT_FILE || ".content/site.json");
+const revisionsFile = join(dirname(file), "cms-revisions.json");
+const revisionLimit = 10;
 let pending = Promise.resolve();
 
 export async function getContent(): Promise<Content> {
   try {
     const stored = JSON.parse(await readFile(/* turbopackIgnore: true */ file, "utf8")) as Content;
     stored.site = {
+      ...defaultSite,
       ...stored.site,
       facebook: stored.site.facebook ?? defaultSite.facebook,
       feedback: (stored.edition ?? 0) >= 4
@@ -89,16 +92,23 @@ function link(value: unknown) {
 
 function guide(value: unknown) {
   if (!record(value)) return false;
+  const incomplete = value.status === "draft" || value.status === "trash";
+  const body = (input: unknown) => incomplete ? typeof input === "string" && input.length <= 10000 : string(input);
   return string(value.slug) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.slug)
     && (value.topic === "Hộ chiếu" || value.topic === "CCCD")
-    && string(value.title) && string(value.description)
+    && body(value.title) && body(value.description)
+    && (value.status === undefined || ["draft", "published", "scheduled", "trash"].includes(String(value.status)))
+    && (value.publishAt === undefined || (typeof value.publishAt === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value.publishAt) && Number.isFinite(Date.parse(value.publishAt))))
+    && (value.status !== "scheduled" || value.publishAt !== undefined)
+    && (value.seoTitle === undefined || (typeof value.seoTitle === "string" && value.seoTitle.length <= 200))
+    && (value.seoDescription === undefined || (typeof value.seoDescription === "string" && value.seoDescription.length <= 500))
     && (value.priority === undefined || (typeof value.priority === "number" && Number.isInteger(value.priority) && value.priority >= 1 && value.priority <= 9999))
-    && list(value.sections, (section) => record(section) && string(section.title) && string(section.text)
+    && list(value.sections, (section) => record(section) && body(section.title) && body(section.text)
       && (section.items === undefined || list(section.items, string))
       && (section.images === undefined || list(section.images, (image) => record(image)
         && typeof image.src === "string" && articleImagePath.test(image.src)
         && typeof image.alt === "string" && image.alt.length <= 300
-        && typeof image.caption === "string" && image.caption.length <= 500))) && value.sections.length > 0
+        && typeof image.caption === "string" && image.caption.length <= 500))) && (incomplete || value.sections.length > 0)
     && list(value.sources, (source) => record(source) && string(source.label) && link(source.href));
 }
 
@@ -109,13 +119,30 @@ function image(value: unknown) {
   );
 }
 
+function publicOrigin(value: unknown) {
+  if (typeof value !== "string" || !/^https?:\/\/[a-z0-9.-]+(?::\d+)?\/?$/i.test(value)) return false;
+  return URL.canParse(value);
+}
+
 function validContent(value: unknown): value is Content {
   if (!record(value) || !record(value.site) || !list(value.guides, guide)) return false;
   const site = value.site;
   const copy = site.copy;
+  const announcement = site.announcement;
+  const layout = site.homeLayout;
   const slugs = value.guides.map((entry) => (entry as Guide).slug);
   if (new Set(slugs).size !== slugs.length || !record(copy)) return false;
-  return Object.keys(defaultSite.copy).every((key) => key === "image" || string(copy[key]))
+  return list(layout, (entry) => record(entry) && typeof entry.key === "string"
+    && Object.hasOwn(homeSections, entry.key) && typeof entry.visible === "boolean")
+    && layout.length === Object.keys(homeSections).length
+    && new Set(layout.map((entry) => (entry as { key: string }).key)).size === layout.length
+    && record(announcement) && typeof announcement.enabled === "boolean"
+    && typeof announcement.message === "string" && announcement.message.length <= 400
+    && typeof announcement.label === "string" && announcement.label.length <= 80
+    && (!announcement.enabled || Boolean(announcement.message.trim()))
+    && typeof announcement.href === "string" && /^(?:https:\/\/[^\s]+|\/(?![\/\\])[^\s\\]*)$/.test(announcement.href)
+    && publicOrigin(site.publicUrl)
+    && Object.keys(defaultSite.copy).every((key) => key === "image" || string(copy[key]))
     && image(copy.image)
     && Object.entries(defaultSite).every(([key, item]) => typeof item !== "string" || string(site[key]))
     && typeof site.facebook === "string" && /^https:\/\/(?:www\.)?facebook\.com\/[^\s]+$/i.test(site.facebook)
@@ -151,22 +178,54 @@ function serialize<T>(write: () => Promise<T>) {
 }
 
 async function persist(content: Content) {
-  await mkdir(dirname(file), { recursive: true });
-  const temp = file + "." + randomUUID();
+  await writeJson(file, content);
+}
+
+async function writeJson(target: string, value: unknown) {
+  await mkdir(dirname(target), { recursive: true });
+  const temp = target + "." + randomUUID();
   try {
-    await writeFile(temp, JSON.stringify(content, null, 2), { encoding: "utf8", mode: 0o600 });
-    await rename(temp, file);
+    await writeFile(temp, JSON.stringify(value, null, 2), { encoding: "utf8", mode: 0o600 });
+    await rename(temp, target);
   } finally {
     await rm(temp, { force: true });
   }
 }
 
+interface ContentRevision { id: string; date: string; content: Content }
+
+async function readRevisions(): Promise<ContentRevision[]> {
+  try { return JSON.parse(await readFile(/* turbopackIgnore: true */ revisionsFile, "utf8")); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+export async function contentHistory() {
+  return (await readRevisions()).map(({ id, date }) => ({ id, date }));
+}
+
+export async function recoverRevision(id: string) {
+  const historical = (await readRevisions()).find((entry) => entry.id === id);
+  if (!historical) return null;
+  const current = await getContent();
+  const site = { ...current.site, ...historical.content.site,
+    copy: { ...current.site.copy, ...historical.content.site.copy }, feedback: current.site.feedback };
+  return { ...current, site, guides: historical.content.guides };
+}
+
 export async function saveContent(payload: unknown, expected: string): Promise<{ error: string } | { revision: string }> {
   if (!validContent(payload)) return { error: "Nội dung không hợp lệ. Kiểm tra trường bắt buộc, đường dẫn ảnh, liên kết và slug trùng." };
   return serialize(async () => {
-    if (revision(await getContent()) !== expected) return { error: "Nội dung đã thay đổi. Hãy tải lại trang trước khi lưu." };
+    const previous = await getContent();
+    if (revision(previous) !== expected) return { error: "Nội dung đã thay đổi. Hãy tải lại trang trước khi lưu." };
     const content = { ...payload, edition };
-    await persist(content);
+    const revisions = await readRevisions();
+    const snapshot = { id: randomUUID(), date: new Date().toISOString(), content: { ...previous, site: { ...previous.site, feedback: [] } } };
+    await persist({ ...content });
+    try { await writeJson(revisionsFile, [snapshot, ...revisions].slice(0, revisionLimit)); }
+    catch (error) { console.error("Could not write CMS revision", error); }
     return { revision: revision(content) };
   });
 }

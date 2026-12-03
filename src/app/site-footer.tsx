@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
+import { enabledHomeLinks } from "@/lib/content-defaults";
 import type { Content } from "@/lib/content";
 import { VisitStats } from "./visit-stats";
 import styles from "./site-footer.module.css";
 
 export function SiteFooter({ site }: { site: Content["site"] }) {
-  const { copy, email, facebook, navigation, phoneNumber } = site;
+  const { copy, email, facebook, phoneNumber } = site;
+  const navigation = enabledHomeLinks(site.homeLayout, site.navigation);
+  const serviceHref = site.homeLayout.some(({ key, visible }) => key === "services" && visible) ? "/#dich-vu" : "/#lien-he";
   const telephone = "tel:" + phoneNumber.replace(/[^+0-9]/g, "");
   const zalo = "https://zalo.me/" + phoneNumber.replace(/\D/g, "").replace(/^84(?=\d{9}$)/, "0");
   const year = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", year: "numeric" }).format(new Date());
@@ -20,7 +23,7 @@ export function SiteFooter({ site }: { site: Content["site"] }) {
           </div>
           <div>
             <h2>{copy.services}</h2>
-            <ul><li><Link href="/#dich-vu">{copy.passport}</Link></li><li><Link href="/#dich-vu">{copy.identity}</Link></li></ul>
+            <ul><li><Link href={serviceHref}>{copy.passport}</Link></li><li><Link href={serviceHref}>{copy.identity}</Link></li></ul>
           </div>
           <nav aria-label="Liên kết chân trang">
             <h2>Liên kết nhanh</h2>
