@@ -9,7 +9,8 @@ import { useState, useTransition } from "react";
 import { homeSections } from "@/lib/content-defaults";
 import type { Content } from "@/lib/content";
 import type { Guide } from "@/app/blog/guides";
-import { loadRevision, save } from "./actions";
+import { HtmlSectionEditor } from "./html-section-editor";
+import { importArticle, loadRevision, save } from "./actions";
 
 const copyLabels: Record<keyof Content["site"]["copy"], string> = {
   mark: "Chữ trên biểu tượng", brandPrefix: "Dòng đầu thương hiệu", brandName: "Tên thương hiệu", blogNav: "Tên menu Blog",
@@ -29,6 +30,13 @@ const siteLabels = {
   blogDescription: "Giới thiệu Blog", backToArticles: "Nút trở về danh sách bài", contents: "Tiêu đề mục lục",
   sources: "Tiêu đề nguồn", related: "Tiêu đề bài liên quan",
 } satisfies Record<Exclude<keyof Content["site"], "copy" | "homeLayout" | "publicUrl" | "announcement" | "feedback" | "navigation" | "steps" | "passportCases" | "questions">, string>;
+
+function formAsHtml(text: string, items?: string[]) {
+  const escape = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const paragraphs = text.split(/\n\s*\n/).filter((value) => value.trim()).map((value) => "<p>" + escape(value).replaceAll("\n", "<br>") + "</p>");
+  if (items?.length) paragraphs.push("<ul>\n" + items.map((item) => "  <li>" + escape(item) + "</li>").join("\n") + "\n</ul>");
+  return paragraphs.join("\n");
+}
 
 function Field({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return <label className="grid gap-1 font-medium">
@@ -67,6 +75,10 @@ export function Editor({ initial, initialRevision, visits, days, initialHistory,
   const [history, setHistory] = useState(initialHistory);
   const [media, setMedia] = useState(initialMedia);
   const [articleStatus, setArticleStatus] = useState("");
+  const [imageSection, setImageSection] = useState(0);
+  const [importNotice, setImportNotice] = useState("");
+  const [importUrl, setImportUrl] = useState("");
+  const [importPermission, setImportPermission] = useState(false);
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
@@ -111,12 +123,57 @@ export function Editor({ initial, initialRevision, visits, days, initialHistory,
     setContent({ ...content, guides: guides.map((entry, index) => index === selected ? { ...entry, ...patch } : entry) });
   }
 
-  function addGuide() {
+  function addGuide(article?: Pick<Guide, "title" | "description" | "sections" | "sources" | "sourceImages">) {
     let suffix = guides.length + 1;
     while (guides.some((entry) => entry.slug === "bai-viet-" + suffix)) suffix += 1;
-    setContent({ ...content, guides: [...guides, { slug: "bai-viet-" + suffix, title: "", description: "", topic: "Hộ chiếu", status: "draft", sections: [{ title: "", text: "" }], sources: [] }] });
+    setContent({ ...content, guides: [...guides, { slug: "bai-viet-" + suffix, title: "", description: "", topic: "Hộ chiếu", status: "draft", sections: [{ title: "", text: "" }], sources: [], ...article }] });
     setSelected(guides.length);
     setArticleStatus("draft");
+  }
+
+  function insertSourceReplacement(src: string, alt: string) {
+    if (!guide) return;
+    const image = { src, alt, caption: "" };
+    const position = Math.min(imageSection, Math.max(0, guide.sections.length - 1));
+    if (!guide.sections.length) {
+      guideChange({ sections: [{ title: "Ảnh minh họa", text: "", images: [image] }] });
+      return;
+    }
+    guideChange({ sections: guide.sections.map((section, index) => index === position && !section.images?.some((item) => item.src === src)
+      ? { ...section, images: [...(section.images ?? []), image] }
+      : section) });
+  }
+
+  function importFromUrl() {
+    if (!importUrl.trim()) return;
+    if (dirty) {
+      setImportNotice("Có thay đổi chưa lưu. Hãy lưu trước khi nhập thêm bài.");
+      return;
+    }
+    setNotice("");
+    setImportNotice("Đang đọc trang nguồn…");
+    startTransition(async () => {
+      try {
+        const result = await importArticle(importUrl, importPermission, version);
+        if (!result.content) { setImportNotice(result.error ?? "Chưa đọc được bài."); return; }
+        setContent(result.content);
+        setSaved(result.content);
+        setVersion(result.revision);
+        if (result.history) setHistory(result.history);
+        setSelected(result.content.guides.length - 1);
+        setArticleStatus("draft");
+        setQuery("");
+        setTopic("");
+        setNotice(importPermission && !result.hasBody
+          ? "Đã lưu bản nháp từ thông tin nguồn. Không tìm thấy phần văn bản bài viết."
+          : "Đã nhập và lưu trong mục Bản nháp.");
+        setImportNotice("");
+        setImportUrl("");
+        setImportPermission(false);
+      } catch {
+        setImportNotice("Không kết nối được trình nhập. Hãy thử lại.");
+      }
+    });
   }
 
   function uploadImages(files: File[], onComplete: (images: { src: string; alt: string; caption: string }[]) => void) {
@@ -350,11 +407,23 @@ export function Editor({ initial, initialRevision, visits, days, initialHistory,
           render={([q, a], change) => <><Field label="Câu hỏi" value={q} onChange={(value) => change([value, a])} /><Field label="Câu trả lời" value={a} onChange={(value) => change([q, value])} /></>} />
       </>}
       {tab === "blog" && !guide && <>
+        <details className={styles.item}>
+          <summary>Nhập bài từ liên kết</summary>
+          <div className="grid gap-3 p-3">
+            <label className="grid gap-1">URL bài viết
+              <input type="url" maxLength={2000} placeholder="https://…" value={importUrl} onChange={(event) => setImportUrl(event.target.value)} />
+            </label>
+            <p className={styles.muted}>Mặc định lấy tiêu đề, mô tả và liên kết nguồn.</p>
+            <label><input type="checkbox" checked={importPermission} onChange={(event) => setImportPermission(event.target.checked)} /> Tôi sở hữu hoặc có quyền đăng lại nội dung. Nhập cả nội dung văn bản.</label>
+            <button className={styles.primary} type="button" disabled={!importUrl.trim() || busy} onClick={importFromUrl}>Nhập vào bản nháp</button>
+            {importNotice && <p role="status">{importNotice}</p>}
+          </div>
+        </details>
         <div className={styles.toolbar}>
           <label className={styles.search}><Search size={18} /><input aria-label="Tìm bài viết" placeholder="Tìm tiêu đề hoặc đường dẫn" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
           <select aria-label="Lọc chủ đề" value={topic} onChange={(event) => setTopic(event.target.value)}><option value="">Tất cả chủ đề</option><option>Hộ chiếu</option><option>CCCD</option></select>
           <select aria-label="Lọc trạng thái" value={articleStatus} onChange={(event) => setArticleStatus(event.target.value)}><option value="">Bài đang quản lý</option><option value="draft">Bản nháp</option><option value="published">Đã xuất bản</option><option value="scheduled">Đặt lịch</option><option value="trash">Thùng rác</option></select>
-          <button className={styles.primary} type="button" onClick={addGuide}><Plus size={18} /> Thêm bài</button>
+          <button className={styles.primary} type="button" onClick={() => addGuide()}><Plus size={18} /> Thêm bài</button>
         </div>
         <div className={styles.articles}>
           {filteredGuides.map(({ entry, index }) => (
@@ -396,11 +465,50 @@ export function Editor({ initial, initialRevision, visits, days, initialHistory,
               <option>Hộ chiếu</option><option>CCCD</option>
             </select>
           </label>
+          {guide.sourceImages && guide.sourceImages.length > 0 && <details className={styles.item}>
+            <summary>Ảnh từ bài nguồn ({guide.sourceImages.length})</summary>
+            <div className="grid gap-2 p-3">
+              <p className={styles.muted}>Ảnh nguồn hiển thị để đối chiếu. Chọn ảnh từ thư viện hoặc tải ảnh mới để dùng trong bài.</p>
+              {guide.sections.length > 0 && <label className="grid gap-1">Chèn ảnh thay thế vào phần
+                <select value={Math.min(imageSection, guide.sections.length - 1)} onChange={(event) => setImageSection(Number(event.target.value))}>
+                  {guide.sections.map(({ title }, index) => <option key={index} value={index}>{title || "Phần " + (index + 1)}</option>)}
+                </select>
+              </label>}
+              <ul className="grid gap-2">{guide.sourceImages.map(({ src, alt }, index) => (
+                <li className="grid gap-2 rounded border p-3" key={src}>
+                  <Image src={src} alt={alt || "Ảnh nguồn " + (index + 1)} width={360} height={220} unoptimized loading="lazy" referrerPolicy="no-referrer" className={styles.sourceThumb} />
+                  <a className="underline" href={src} target="_blank" rel="noopener noreferrer">{alt || "Mở ảnh nguồn " + (index + 1)} ↗</a>
+                  {media.length > 0 && <label className="grid gap-1">Chọn ảnh thay thế từ thư viện
+                    <select value="" onChange={(event) => { if (event.target.value) insertSourceReplacement(event.target.value, alt); }}>
+                      <option value="">Chọn ảnh</option>{media.map((file, position) => <option key={file} value={file}>Ảnh {position + 1} · {file.slice(-12)}</option>)}
+                    </select>
+                  </label>}
+                  <label className="grid gap-1">Hoặc tải ảnh thay thế
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) uploadImages([file], ([replacement]) => insertSourceReplacement(replacement.src, alt));
+                    }} />
+                  </label>
+                </li>
+              ))}</ul>
+            </div>
+          </details>}
           <ListEditor title="Các phần trong bài" rows={guide.sections} describe={(row, index) => row.title || "Phần " + (index + 1)} empty={{ title: "", text: "" }} update={(sections) => guideChange({ sections })}
             render={(row, change) => <>
               <Field label="Tiêu đề phần" value={row.title} onChange={(title) => change({ ...row, title })} />
+              <div className={styles.actions} aria-label="Chế độ soạn nội dung">
+                <button type="button" className={row.html === undefined ? styles.primary : styles.outline} aria-pressed={row.html === undefined} onClick={() => {
+                  if (row.html !== undefined && window.confirm("Dùng lại nội dung form? Phần HTML đang chỉnh sẽ được bỏ.")) change({ ...row, html: undefined });
+                }}>Form nội dung</button>
+                <button type="button" className={row.html !== undefined ? styles.primary : styles.outline} aria-pressed={row.html !== undefined} onClick={() => {
+                  if (row.html === undefined) change({ ...row, html: formAsHtml(row.text, row.items) });
+                }}>Soạn HTML</button>
+              </div>
+              {row.html !== undefined ? <HtmlSectionEditor value={row.html} onChange={(html) => change({ ...row, html })} /> : <>
               <label className="grid gap-1">Nội dung<textarea className="rounded border p-2" rows={7} value={row.text} onChange={(event) => change({ ...row, text: event.target.value })} /></label>
               <label className="grid gap-1">Các ý gạch đầu dòng (mỗi ý một dòng)<textarea className="rounded border p-2" rows={3} value={row.items?.join("\n") ?? ""} onChange={(event) => change({ ...row, items: event.target.value === "" ? undefined : event.target.value.split("\n") })} /></label>
+              </>}
               <label className="grid gap-1">Chèn ảnh vào phần này (JPG, PNG, WebP, tối đa 8 MB mỗi ảnh)
                 <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(event) => {
                   const files = Array.from(event.target.files ?? []);
@@ -417,6 +525,23 @@ export function Editor({ initial, initialRevision, visits, days, initialHistory,
               {(row.images ?? []).map((image, index) => (
                 <div className="grid gap-2 rounded border p-3" key={image.src}>
                   <Image src={image.src} alt={image.alt} width={240} height={160} unoptimized className="h-auto w-36 rounded" />
+                  <label className="grid gap-1">Tải ảnh thay thế
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) uploadImages([file], ([replacement]) => change({
+                        ...row, images: row.images?.map((item, position) => position === index ? { ...item, src: replacement.src } : item),
+                      }));
+                    }} />
+                  </label>
+                  {media.length > 0 && <label className="grid gap-1">Thay bằng ảnh trong thư viện
+                    <select value="" onChange={(event) => {
+                      const src = event.target.value;
+                      if (src && !row.images?.some((item) => item.src === src)) change({
+                        ...row, images: row.images?.map((item, position) => position === index ? { ...item, src } : item),
+                      });
+                    }}><option value="">Chọn ảnh</option>{media.map((src, position) => <option key={src} value={src}>Ảnh {position + 1} · {src.slice(-12)}</option>)}</select>
+                  </label>}
                   <Field label="Mô tả ảnh" value={image.alt} onChange={(alt) => change({
                     ...row, images: row.images?.map((item, position) => position === index ? { ...item, alt } : item),
                   })} />

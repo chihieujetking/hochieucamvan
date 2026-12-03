@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { expandGuide } from "@/app/blog/guide-details";
 import { guides, type Guide } from "@/app/blog/guides";
 import { importedGuides } from "@/app/blog/imported-guides";
+import { cleanArticleHtml, maxArticleHtml } from "./article-html";
 import { articleImagePath } from "./article-media";
 import { defaultSite, homeSections, type CustomerFeedback } from "./content-defaults";
 
@@ -102,8 +103,13 @@ function guide(value: unknown) {
     && (value.status !== "scheduled" || value.publishAt !== undefined)
     && (value.seoTitle === undefined || (typeof value.seoTitle === "string" && value.seoTitle.length <= 200))
     && (value.seoDescription === undefined || (typeof value.seoDescription === "string" && value.seoDescription.length <= 500))
+    && (value.sourceImages === undefined || (list(value.sourceImages, (entry) => record(entry)
+      && typeof entry.src === "string" && entry.src.length <= 2000 && /^https:\/\/[^\s]+$/.test(entry.src)
+      && typeof entry.alt === "string" && entry.alt.length <= 300) && value.sourceImages.length <= 30))
     && (value.priority === undefined || (typeof value.priority === "number" && Number.isInteger(value.priority) && value.priority >= 1 && value.priority <= 9999))
-    && list(value.sections, (section) => record(section) && body(section.title) && body(section.text)
+    && list(value.sections, (section) => record(section) && body(section.title) && typeof section.text === "string" && section.text.length <= 10000
+      && (section.html === undefined || (typeof section.html === "string" && section.html.length <= maxArticleHtml))
+      && (incomplete || (section.html !== undefined ? /<img\s|[^\s]/i.test(cleanArticleHtml(section.html).replace(/<(?!img\b)[^>]*>/gi, "")) : string(section.text)))
       && (section.items === undefined || list(section.items, string))
       && (section.images === undefined || list(section.images, (image) => record(image)
         && typeof image.src === "string" && articleImagePath.test(image.src)

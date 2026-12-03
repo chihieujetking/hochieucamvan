@@ -4,6 +4,7 @@ import Image from "next/image";
 import { ScrollEffects } from "../../scroll-effects";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cleanArticleHtml } from "@/lib/article-html";
 import { getContent } from "@/lib/content";
 import { publishedGuides } from "@/lib/guide-order";
 import styles from "../blog.module.css";
@@ -49,17 +50,18 @@ export default async function Article({ params }: Props) {
               ))}
             </ol>
           </nav>
-          {guide.sections.map(({ title, text, items, images }, index) => (
+          {guide.sections.map(({ title, text, items, images, html }, index) => (
             <section className={styles.group} data-scroll-reveal key={title} id={`muc-${index + 1}`}>
               <h2>{title}</h2>
-              {text.split(/\n\s*\n/).map((paragraph, position) => <p key={position}>{paragraph}</p>)}
+              {html !== undefined ? <div className={styles.richBody} dangerouslySetInnerHTML={{ __html: cleanArticleHtml(html) }} />
+                : text.split(/\n\s*\n/).map((paragraph, position) => <p key={position}>{paragraph}</p>)}
               {images?.map(({ src, alt, caption }) => (
                 <figure className={styles.articleImage} key={src}>
                   <Image src={src} alt={alt} width={900} height={600} unoptimized />
                   {caption && <figcaption>{caption}</figcaption>}
                 </figure>
               ))}
-              {items && <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>}
+              {html === undefined && items && <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>}
             </section>
           ))}
           {guide.sources.length > 0 && <section className={styles.group}>

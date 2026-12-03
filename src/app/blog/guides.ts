@@ -9,6 +9,7 @@ export interface ArticleImage {
 }
 
 interface Section {
+  html?: string;
   images?: ArticleImage[];
   title: string;
   text: string;
@@ -22,6 +23,7 @@ export interface Guide {
   publishAt?: string;
   seoTitle?: string;
   seoDescription?: string;
+  sourceImages?: { src: string; alt: string }[];
   topic: "Hộ chiếu" | "CCCD";
   title: string;
   description: string;

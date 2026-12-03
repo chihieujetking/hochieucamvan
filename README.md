@@ -189,3 +189,7 @@ Tuần bắt đầu từ thứ Hai và số liệu dùng múi giờ Việt Nam. 
 Trong `/admin`, mục Bài viết hỗ trợ bản nháp, công khai, đặt lịch theo giờ Việt Nam và thùng rác. Bài đặt lịch xuất hiện khi có truy cập sau thời điểm đã chọn. Bài nháp và bài trong thùng rác không xuất hiện trong Blog hoặc sitemap.
 
 Mục Trang chủ → Bố cục cho phép đổi thứ tự và ẩn từng khối. Marketing quản lý thông báo trên trang chủ. SEO quản lý địa chỉ chính, metadata và sitemap. Phân tích đọc số liệu lượt ghé đã ghi trong 30 ngày. Tệp `cms-revisions.json` lưu tối đa 10 phiên bản nội dung trước khi lưu. Khi sao lưu, giữ tệp này cạnh tệp nội dung, ảnh và thống kê trên cùng ổ đĩa bền vững.
+
+### Nhập bài từ URL ở mạng dùng proxy
+
+Nếu máy phát triển cần proxy để truy cập Internet, đặt `ARTICLE_IMPORT_PROXY` trong `.env.local` và khởi động lại server nếu Next.js chưa nạp biến mới. Khi nhập thành công, hệ thống lưu ngay bài ở trạng thái **Bản nháp**. Các thay đổi đang chỉnh trong admin cần được lưu trước khi nhập thêm bài.

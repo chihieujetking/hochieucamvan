@@ -49,3 +49,12 @@
 .articleImage { margin-block:16px; }
 .articleImage img { display:block; width:auto; max-width:100%; height:auto; margin-inline:auto; border-radius:14px; }
 .articleImage figcaption { text-align:center; font-size:.9rem; margin-top:6px; color:#475e54; }
+
+.richBody { overflow-wrap:anywhere; overflow-x:auto; }
+.richBody :is(h3,h4,h5) { font-weight:800; line-height:1.4; margin-block:16px 7px; }
+.richBody :is(p,ul,ol,blockquote,pre,table,figure) { margin-block:10px; }
+.richBody ol { list-style:decimal; padding-inline-start:22px; }
+.richBody blockquote { border-inline-start:3px solid #9cbbaa; padding-inline-start:12px; }
+.richBody img { max-width:100%; height:auto; border-radius:10px; }
+.richBody table { border-collapse:collapse; }
+.richBody :is(th,td) { padding:6px 10px; border:1px solid #dae2d9; }
