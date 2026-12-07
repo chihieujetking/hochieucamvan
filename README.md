@@ -193,3 +193,9 @@ Mục Trang chủ → Bố cục cho phép đổi thứ tự và ẩn từng kh�
 ### Nhập bài từ URL ở mạng dùng proxy
 
 Nếu máy phát triển cần proxy để truy cập Internet, đặt `ARTICLE_IMPORT_PROXY` trong `.env.local` và khởi động lại server nếu Next.js chưa nạp biến mới. Khi nhập thành công, hệ thống lưu ngay bài ở trạng thái **Bản nháp**. Các thay đổi đang chỉnh trong admin cần được lưu trước khi nhập thêm bài.
+
+## Cloudflare Workers
+
+Cấu hình Worker nằm trong `wrangler.jsonc`. Tên Worker và dịch vụ của binding `WORKER_SELF_REFERENCE` đều là `hochieucamvan`.
+
+Trong Workers Builds, dùng `npm run build:cloudflare` làm Build command và `npm run deploy:cloudflare` làm Deploy command. Cấu hình này đóng gói ứng dụng bằng OpenNext. CMS, ảnh tải lên và bộ đếm hiện dùng tệp cục bộ. Muốn các thao tác ghi hoạt động bền vững trên Workers, cần chuyển lớp lưu trữ ứng dụng sang dịch vụ lưu trữ bền vững.
