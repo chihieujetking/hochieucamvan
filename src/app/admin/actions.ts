@@ -1,5 +1,7 @@
 "use server";
 
+import { cmsDatabase } from "@/lib/cms-d1";
+import { isWorkerRuntime, persistentStorageRequired } from "@/lib/storage-runtime";
 import { cleanArticleHtml, maxArticleHtml } from "@/lib/article-html";
 import { fetchArticle } from "@/lib/article-import";
 import { cookies } from "next/headers";
@@ -48,6 +50,7 @@ export async function loadRevision(id: string) {
 
 export async function importArticle(url: string, permission: boolean, expected: string) {
   if (!await isAdmin()) return { error: "Phiên đăng nhập đã hết hạn." };
+  if (isWorkerRuntime() && !cmsDatabase()) return { error: persistentStorageRequired };
   if (typeof url !== "string" || typeof permission !== "boolean") return { error: "Đường dẫn không hợp lệ." };
   try {
     const before = await getContent();

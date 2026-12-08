@@ -199,3 +199,16 @@ Nếu máy phát triển cần proxy để truy cập Internet, đặt `ARTICLE_
 Cấu hình Worker nằm trong `wrangler.jsonc`. Tên Worker và dịch vụ của binding `WORKER_SELF_REFERENCE` đều là `hochieucamvan`.
 
 Trong Workers Builds, dùng `npm run build:cloudflare` làm Build command và `npm run deploy:cloudflare` làm Deploy command. Cấu hình này đóng gói ứng dụng bằng OpenNext. CMS, ảnh tải lên và bộ đếm hiện dùng tệp cục bộ. Muốn các thao tác ghi hoạt động bền vững trên Workers, cần chuyển lớp lưu trữ ứng dụng sang dịch vụ lưu trữ bền vững.
+
+### Dữ liệu CMS trên Workers
+
+Workers hiển thị nội dung mặc định đóng gói cùng mã nguồn. Worker chưa cấu hình kho bền vững báo rõ khi thao tác cần ghi dữ liệu. Đăng nhập và chỉnh nội dung vẫn dùng được trên bản Node.js với thư mục `CONTENT_FILE` có quyền ghi. Để duy trì thay đổi qua các yêu cầu và các lần deploy, có thể giữ Node.js với volume bền vững làm nguồn dữ liệu hoặc chuyển sang một backend được phê duyệt. Không dùng `/tmp` của Workers để lưu nội dung CMS thật.
+
+### Cấu hình Cloudflare D1
+
+Binding ứng dụng là `CAMVAN_DB`. ID toàn số 0 trong `wrangler.jsonc` chỉ dùng thử local. Để triển khai thật, thay bằng ID của database được cấp phép, áp dụng migration và mới chạy deploy.
+
+- Local: `npx wrangler d1 migrations apply hochieucamvan --local`
+- Production sau khi được xác nhận: `npx wrangler d1 migrations apply hochieucamvan --remote`
+
+D1 lưu CMS, lịch sử, lượt ghé và ảnh tải lên. Ảnh 8 MB được chia thành các phần 512 KiB. Nội dung đóng gói dùng làm dữ liệu ban đầu khi D1 rỗng. Dữ liệu cũ trên máy chủ Node không tự chuyển sang D1. Bản Node tiếp tục dùng `CONTENT_FILE`.

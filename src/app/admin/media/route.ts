@@ -1,8 +1,12 @@
+import { cmsDatabase } from "@/lib/cms-d1";
+import { isWorkerRuntime, persistentStorageRequired } from "@/lib/storage-runtime";
 import { isAdmin } from "../auth";
 import { imageLimit, storeArticleImage } from "@/lib/article-media";
 
 export async function POST(request: Request) {
   if (!await isAdmin()) return Response.json({ error: "Cần đăng nhập quản trị." }, { status: 401 });
+
+  if (isWorkerRuntime() && !cmsDatabase()) return Response.json({ error: persistentStorageRequired }, { status: 503 });
 
   const origin = request.headers.get("origin");
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");

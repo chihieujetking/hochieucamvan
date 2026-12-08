@@ -3,7 +3,11 @@
   "name": "hochieucamvan",
   "main": ".open-next/worker.js",
   "compatibility_date": "2025-09-01",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public",
+    "enable_nodejs_fs_module"
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -15,6 +19,16 @@
     {
       "binding": "WORKER_SELF_REFERENCE",
       "service": "hochieucamvan"
+    }
+  ],
+  "vars": {
+    "CAMVAN_WORKERS": "1"
+  },
+  "d1_databases": [
+    {
+      "binding": "CAMVAN_DB",
+      "database_name": "hochieucamvan",
+      "database_id": "6dcae6f4-bee7-403e-9329-1a07090ee86e"
     }
   ]
 }

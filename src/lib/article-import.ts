@@ -1,3 +1,4 @@
+import { isWorkerRuntime } from "./storage-runtime";
 import { Resolver } from "node:dns/promises";
 import { Agent, get } from "node:https";
 import { isIP } from "node:net";
@@ -32,6 +33,31 @@ function sourceUrl(input: string) {
 }
 
 async function download(url: URL, redirects = 0): Promise<{ html: string; url: URL }> {
+  if (isWorkerRuntime()) {
+    const response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(9000), headers: { Accept: "text/html" } });
+    const location = response.headers.get("location");
+    if ([301, 302, 303, 307, 308].includes(response.status) && location) {
+      await response.body?.cancel();
+      if (redirects >= 2) throw new Error("Trang nguồn chuyển hướng quá nhiều lần.");
+      return download(sourceUrl(new URL(location, url).href), redirects + 1);
+    }
+    if (!response.ok || !/^text\/html(?:;|$)/i.test(response.headers.get("content-type") ?? "") || !response.body) {
+      await response.body?.cancel();
+      throw new Error("Trang nguồn chưa trả về HTML công khai.");
+    }
+    const reader = response.body.getReader();
+    let size = 0;
+    const decoder = new TextDecoder();
+    let html = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > maxBytes) { await reader.cancel(); throw new Error("Trang nguồn lớn hơn giới hạn tải."); }
+      html += decoder.decode(value, { stream: true });
+    }
+    return { html: html + decoder.decode(), url };
+  }
   const resolver = new Resolver({ timeout: 2000, tries: 1 });
   const addresses = await resolver.resolve4(url.hostname);
   if (!addresses.length || !addresses.every(publicAddress)) throw new Error("Chỉ hỗ trợ website công khai.");

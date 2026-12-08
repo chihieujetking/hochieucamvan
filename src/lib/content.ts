@@ -5,6 +5,8 @@ import { expandGuide } from "@/app/blog/guide-details";
 import { guides, type Guide } from "@/app/blog/guides";
 import { importedGuides } from "@/app/blog/imported-guides";
 import { cleanArticleHtml, maxArticleHtml } from "./article-html";
+import { cmsDatabase } from "./cms-d1";
+import { isWorkerRuntime, persistentStorageRequired } from "./storage-runtime";
 import { articleImagePath } from "./article-media";
 import { defaultSite, homeSections, type CustomerFeedback } from "./content-defaults";
 
@@ -22,8 +24,16 @@ const revisionLimit = 10;
 let pending = Promise.resolve();
 
 export async function getContent(): Promise<Content> {
+  return (await readContent()).content;
+}
+
+async function readContent(): Promise<{ content: Content; version: string }> {
+  const db = cmsDatabase();
+  const row = db ? await db.prepare("SELECT body, version FROM cms_document WHERE id=1").first<{ body: string; version: string }>() : null;
+  const version = row?.version ?? "";
+  if (isWorkerRuntime() && !row) return { content: defaults, version };
   try {
-    const stored = JSON.parse(await readFile(/* turbopackIgnore: true */ file, "utf8")) as Content;
+    const stored = JSON.parse(row?.body ?? await readFile(/* turbopackIgnore: true */ file, "utf8")) as Content;
     stored.site = {
       ...defaultSite,
       ...stored.site,
@@ -33,9 +43,9 @@ export async function getContent(): Promise<Content> {
         : [...(stored.site.feedback ?? []), ...defaultSite.feedback].slice(0, 200),
       copy: { ...defaultSite.copy, ...stored.site.copy },
     };
-    if (stored.edition === edition) return stored;
+    if (stored.edition === edition) return { content: stored, version };
     stored.guides = stored.guides.map(expandGuide);
-    if (stored.edition === 3 || stored.edition === 4) return { ...stored, edition };
+    if (stored.edition === 3 || stored.edition === 4) return { content: { ...stored, edition }, version };
     const { site } = stored;
     if (stored.edition !== 2 && site.phoneNumber.replace(/\D/g, "") === "0900000000") site.phoneNumber = defaultSite.phoneNumber;
     if (stored.edition !== 2 && site.copy.image === "/images/cam-van-passport.webp") {
@@ -62,11 +72,11 @@ export async function getContent(): Promise<Content> {
       if (key === "fastLabel" || key === "fastValue") return undefined;
       return typeof value === "string" && Object.hasOwn(updates, value) ? updates[value] : value;
     })) as Content;
-    if (stored.edition === 1 || stored.edition === 2) return { ...revised, edition };
+    if (stored.edition === 1 || stored.edition === 2) return { content: { ...revised, edition }, version };
     const existing = new Set(revised.guides.map(({ slug }) => slug));
-    return { ...revised, guides: [...revised.guides, ...importedGuides.filter(({ slug }) => !existing.has(slug)).map(expandGuide)], edition };
+    return { content: { ...revised, guides: [...revised.guides, ...importedGuides.filter(({ slug }) => !existing.has(slug)).map(expandGuide)], edition }, version };
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return defaults;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { content: defaults, version };
     throw error;
   }
 }
@@ -201,6 +211,9 @@ async function writeJson(target: string, value: unknown) {
 interface ContentRevision { id: string; date: string; content: Content }
 
 async function readRevisions(): Promise<ContentRevision[]> {
+  const db = cmsDatabase();
+  if (db) return (await db.prepare("SELECT id, created AS date, body FROM cms_history ORDER BY created DESC, rowid DESC LIMIT 10").all<{id:string;date:string;body:string}>()).results.map(({id,date,body}) => ({id,date,content:JSON.parse(body) as ContentRevision["content"]}));
+  if (isWorkerRuntime()) return [];
   try { return JSON.parse(await readFile(/* turbopackIgnore: true */ revisionsFile, "utf8")); }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
@@ -209,6 +222,8 @@ async function readRevisions(): Promise<ContentRevision[]> {
 }
 
 export async function contentHistory() {
+  const db = cmsDatabase();
+  if (db) return (await db.prepare("SELECT id, created AS date FROM cms_history ORDER BY created DESC, rowid DESC LIMIT 10").all<{id:string;date:string}>()).results;
   return (await readRevisions()).map(({ id, date }) => ({ id, date }));
 }
 
@@ -222,14 +237,25 @@ export async function recoverRevision(id: string) {
 }
 
 export async function saveContent(payload: unknown, expected: string): Promise<{ error: string } | { revision: string }> {
+  if (isWorkerRuntime() && !cmsDatabase()) return { error: persistentStorageRequired };
   if (!validContent(payload)) return { error: "Nội dung không hợp lệ. Kiểm tra trường bắt buộc, đường dẫn ảnh, liên kết và slug trùng." };
   return serialize(async () => {
-    const previous = await getContent();
+    const { content: previous, version } = await readContent();
     if (revision(previous) !== expected) return { error: "Nội dung đã thay đổi. Hãy tải lại trang trước khi lưu." };
     const content = { ...payload, edition };
-    const revisions = await readRevisions();
+    const db = cmsDatabase();
     const snapshot = { id: randomUUID(), date: new Date().toISOString(), content: { ...previous, site: { ...previous.site, feedback: [] } } };
-    await persist({ ...content });
+    if (db) {
+      const token = randomUUID();
+      const results = await db.batch([
+        db.prepare("INSERT INTO cms_document VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version,body=excluded.body WHERE cms_document.version=?").bind(token, JSON.stringify(content), version),
+        db.prepare("INSERT INTO cms_history SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM cms_document WHERE version=?)").bind(snapshot.id, snapshot.date, JSON.stringify(snapshot.content), token),
+        db.prepare("DELETE FROM cms_history WHERE id IN (SELECT id FROM cms_history ORDER BY created DESC, rowid DESC LIMIT -1 OFFSET 10)"),
+      ]);
+      return results[0].meta.changes ? { revision: revision(content) } : { error: "Nội dung đã thay đổi. Hãy tải lại trang trước khi lưu." };
+    }
+    const revisions = await readRevisions();
+    await persist(content);
     try { await writeJson(revisionsFile, [snapshot, ...revisions].slice(0, revisionLimit)); }
     catch (error) { console.error("Could not write CMS revision", error); }
     return { revision: revision(content) };
@@ -237,20 +263,27 @@ export async function saveContent(payload: unknown, expected: string): Promise<{
 }
 
 export async function queueFeedback(name: string, phoneInput: string, message: string, rating: number) {
+  if (isWorkerRuntime() && !cmsDatabase()) return persistentStorageRequired;
   const phone = normalizeFeedbackPhone(phoneInput);
   if (!phone) return "Vui lòng nhập số điện thoại Việt Nam hợp lệ.";
   if (!name || name.length > 60 || message.length < 10 || message.length > 800 || !validRating(rating)) {
     return "Nhập tên hiển thị, chọn số sao và viết nhận xét từ 10 đến 800 ký tự.";
   }
   return serialize(async () => {
-    const content = await getContent();
+    const { content, version } = await readContent();
     const feedback = content.site.feedback;
     if (feedback.some((entry) => entry.phone === phone && entry.name === name && entry.message === message && entry.rating === rating)) return "";
     if (feedback.length >= 200 || feedback.filter(({ status }) => status === "pending").length >= 50) {
       return "Hệ thống đang có nhiều phản hồi. Bạn có thể gửi qua Zalo.";
     }
     const entry: CustomerFeedback = { name, phone, message, rating, status: "pending" };
-    await persist({ ...content, site: { ...content.site, feedback: [entry, ...feedback] } });
+    const updated = { ...content, site: { ...content.site, feedback: [entry, ...feedback] } };
+    const db = cmsDatabase();
+    if (db) {
+      const result = await db.prepare("INSERT INTO cms_document VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version,body=excluded.body WHERE cms_document.version=?").bind(randomUUID(), JSON.stringify(updated), version).run();
+      return result.meta.changes ? "" : "Dữ liệu vừa thay đổi. Vui lòng gửi lại đánh giá.";
+    }
+    await persist(updated);
     return "";
   });
 }

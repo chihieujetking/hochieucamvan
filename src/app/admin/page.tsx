@@ -5,6 +5,8 @@ import { login, logout } from "./actions";
 import { adminPassword, isAdmin } from "./auth";
 import { listArticleImages } from "@/lib/article-media";
 import { Editor } from "./editor";
+import { cmsDatabase } from "@/lib/cms-d1";
+import { isWorkerRuntime, persistentStorageRequired } from "@/lib/storage-runtime";
 import { recordVisit, visitHistory } from "@/lib/visit-counts";
 import styles from "./admin.module.css";
 
@@ -19,7 +21,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
   if (content) {
     const [visits, days, history, media] = await Promise.all([recordVisit(false).catch(() => null), visitHistory().catch(() => []), contentHistory().catch(() => []), listArticleImages().catch(() => [])]);
-    return <Editor initial={content} initialRevision={revision(content)} visits={visits} days={days} initialHistory={history} initialMedia={media} logout={logout} />;
+    return <>
+      {isWorkerRuntime() && !cmsDatabase() && <p className="bg-amber-100 px-5 py-3 text-amber-950" role="status">{persistentStorageRequired}</p>}
+      <Editor initial={content} initialRevision={revision(content)} visits={visits} days={days} initialHistory={history} initialMedia={media} logout={logout} />
+    </>;
   }
 
   return <main className={styles.login}><section className={styles.loginCard}>
