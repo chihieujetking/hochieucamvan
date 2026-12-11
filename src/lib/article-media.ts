@@ -15,14 +15,16 @@ function extension(bytes: Buffer) {
   if (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") return "webp";
 }
 
-export async function storeArticleImage(file: File) {
+export const feedbackImageLimit = 900 * 1024;
+
+export async function storeArticleImage(file: File, purpose: "article" | "feedback" = "article") {
   const db = cmsDatabase();
   if (isWorkerRuntime() && !db) throw new Error(persistentStorageRequired);
-  if (file.size === 0 || file.size > imageLimit) return undefined;
+  if (file.size === 0 || file.size > (purpose === "feedback" ? feedbackImageLimit : imageLimit)) return undefined;
   const buffer = Buffer.from(await file.arrayBuffer());
   const ext = extension(buffer);
   if (!ext) return undefined;
-  const name = randomUUID() + "." + ext;
+  const name = (purpose === "feedback" ? "review-" : "") + randomUUID() + "." + ext;
   if (db) {
     const parts = [db.prepare("INSERT INTO media VALUES (?)").bind(name)];
     const size = 512 * 1024;
@@ -37,9 +39,12 @@ export async function storeArticleImage(file: File) {
 
 export const articleImagePath = /^\/blog\/media\/[a-f0-9-]{36}\.(png|jpg|webp)$/;
 
+export const feedbackImagePath = /^\/blog\/media\/review-[a-f0-9-]{36}\.(png|jpg|webp)$/;
+
 export async function readArticleImage(name: string) {
   const db = cmsDatabase();
-  const match = articleImagePath.exec("/blog/media/" + name);
+  const url = "/blog/media/" + name;
+  const match = articleImagePath.exec(url) ?? feedbackImagePath.exec(url);
   if (!match) return undefined;
   if (db) {
     const result = await db.prepare("SELECT hex(bytes) AS bytes FROM media_chunks WHERE name=? ORDER BY position").bind(name).all<{bytes:string}>();
@@ -59,7 +64,7 @@ export async function readArticleImage(name: string) {
 
 export async function listArticleImages() {
   const db = cmsDatabase();
-  if (db) return (await db.prepare("SELECT name FROM media ORDER BY rowid DESC").all<{name:string}>()).results.map(({name}) => "/blog/media/" + name);
+  if (db) return (await db.prepare("SELECT name FROM media WHERE name NOT LIKE 'review-%' ORDER BY rowid DESC").all<{name:string}>()).results.map(({name}) => "/blog/media/" + name);
   if (isWorkerRuntime()) return [];
   try {
     return (await readdir(/* turbopackIgnore: true */ folder)).map((name) => "/blog/media/" + name).filter((url) => articleImagePath.test(url));

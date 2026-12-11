@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Fragment } from "react";
 import { SiteFooter } from "./site-footer";
 import { Banner } from "./banner";
@@ -125,7 +126,7 @@ export default async function Home() {
       <section className={[styles.section, styles.wrap, styles.feedback].join(" ")} aria-labelledby="feedback-title">
         <h2 id="feedback-title">{copy.feedbackTitle}</h2>
         {publishedFeedback.length > 0 && <div className={styles.caseGrid}>
-          {publishedFeedback.map(({ name, message, rating, phone }, index) => {
+          {publishedFeedback.map(({ name, message, rating, phone, image }, index) => {
             const digits = phone?.replace(/\D/g, "").replace(/^84(?=\d{9}$)/, "0");
             const maskedPhone = digits?.length === 10 ? digits.slice(0, 2) + "xxxxx" + digits.slice(-3) : undefined;
             return (
@@ -134,6 +135,7 @@ export default async function Home() {
                 <span aria-hidden="true">{"★".repeat(rating) + "☆".repeat(5 - rating)}</span>
               </p>}
               <blockquote>{message}</blockquote>
+              {image && <a href={image} aria-label="Xem ảnh đính kèm đánh giá"><Image src={image} alt="Ảnh khách hàng đính kèm" width={320} height={200} unoptimized className={styles.reviewImage} /></a>}
               <figcaption>{name}{maskedPhone && <span className={styles.reviewPhone}>{maskedPhone}</span>}</figcaption>
             </figure>
             );

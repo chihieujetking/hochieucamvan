@@ -380,13 +380,17 @@ export function Editor({ initial, initialRevision, visits, days, initialHistory,
       {tab === "reviews" && <section id="phan-hoi" className="grid scroll-mt-4 gap-3">
           {fields(["feedbackTitle", "feedbackInvitation", "feedbackAction"])}
           <label className={styles.filter}>Lọc đánh giá<select value={reviewFilter} onChange={(event) => setReviewFilter(event.target.value as typeof reviewFilter)}><option value="pending">Chờ duyệt</option><option value="published">Công khai</option><option value="sample">Đánh giá mẫu</option><option value="all">Tất cả</option></select></label>
-          <p>{site.feedback.filter(({ status }) => status === "pending").length} đánh giá chờ duyệt. Chọn trạng thái và bấm Lưu thay đổi để cập nhật trang chủ.</p>
+          <p>{site.feedback.filter(({ status }) => status === "pending").length} đánh giá đang ẩn hoặc chờ duyệt từ trước. Đánh giá mới hiển thị ngay. Chọn trạng thái và bấm Lưu thay đổi để cập nhật trang chủ.</p>
           <ListEditor title="Phản hồi khách hàng" rows={site.feedback} include={includesReview} describe={(entry) => entry.name || "Phản hồi mới"} empty={{ name: "", message: "", rating: 5, status: "pending" }} update={(feedback) => siteChange({ feedback })}
           render={(row, change) => <>
             {row.sample && <p className="font-semibold text-red-700">Đánh giá mẫu</p>}
             <Field label={row.sample ? "Tên mẫu" : "Tên hiển thị (đã có đồng ý công khai)"} value={row.name} onChange={(name) => change({ ...row, name })} />
             <Field label="Số điện thoại (chỉ quản trị)" value={row.phone ?? ""} onChange={(phone) => change({ ...row, phone: phone.trim() || undefined })} />
             <Field label="Nội dung phản hồi" value={row.message} onChange={(message) => change({ ...row, message })} />
+            {row.image && <div>
+              <a href={row.image} target="_blank" rel="noreferrer"><Image src={row.image} alt="Ảnh khách gửi kèm" width={240} height={160} unoptimized className="h-40 w-auto max-w-full object-contain" /></a>
+              <button type="button" className="underline" onClick={() => change({ ...row, image: undefined })}>Gỡ ảnh khỏi đánh giá</button>
+            </div>}
             <label className="grid gap-1">Số sao
               <select className="rounded border p-2" value={row.rating ?? ""} onChange={(event) => change({ ...row, rating: event.target.value ? Number(event.target.value) : undefined })}>
                 <option value="">Không có điểm</option>
@@ -395,7 +399,7 @@ export function Editor({ initial, initialRevision, visits, days, initialHistory,
             </label>
             <label className="grid gap-1">Trạng thái
               <select className="rounded border p-2" value={row.status ?? "approved"} onChange={(event) => change({ ...row, status: event.target.value === "approved" ? "approved" : "pending" })}>
-                <option value="pending">Chờ duyệt / Ẩn</option>
+                <option value="pending">Ẩn khỏi trang chủ</option>
                 <option value="approved">Đã duyệt / Công khai</option>
               </select>
             </label>

@@ -28,6 +28,7 @@ const questions = [
 
 
 export interface CustomerFeedback {
+  image?: string;
   name: string;
   message: string;
   phone?: string;

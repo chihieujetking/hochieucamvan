@@ -7,7 +7,7 @@ import { importedGuides } from "@/app/blog/imported-guides";
 import { cleanArticleHtml, maxArticleHtml } from "./article-html";
 import { cmsDatabase } from "./cms-d1";
 import { isWorkerRuntime, persistentStorageRequired } from "./storage-runtime";
-import { articleImagePath } from "./article-media";
+import { articleImagePath, feedbackImagePath, storeArticleImage } from "./article-media";
 import { defaultSite, homeSections, type CustomerFeedback } from "./content-defaults";
 
 export interface Content {
@@ -170,6 +170,7 @@ function validContent(value: unknown): value is Content {
     && list(site.passportCases, (row) => record(row) && string(row.title) && string(row.text)
       && typeof row.slug === "string" && (row.slug === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug)))
     && list(site.feedback, (row) => record(row) && string(row.name) && string(row.message)
+      && (row.image === undefined || (typeof row.image === "string" && feedbackImagePath.test(row.image)))
       && (row.phone === undefined || (typeof row.phone === "string" && normalizeFeedbackPhone(row.phone) !== undefined))
       && (row.sample === undefined || row.sample === true)
       && (row.rating === undefined || validRating(row.rating))
@@ -262,7 +263,7 @@ export async function saveContent(payload: unknown, expected: string): Promise<{
   });
 }
 
-export async function queueFeedback(name: string, phoneInput: string, message: string, rating: number) {
+export async function queueFeedback(name: string, phoneInput: string, message: string, rating: number, photo?: File) {
   if (isWorkerRuntime() && !cmsDatabase()) return persistentStorageRequired;
   const phone = normalizeFeedbackPhone(phoneInput);
   if (!phone) return "Vui lòng nhập số điện thoại Việt Nam hợp lệ.";
@@ -273,10 +274,12 @@ export async function queueFeedback(name: string, phoneInput: string, message: s
     const { content, version } = await readContent();
     const feedback = content.site.feedback;
     if (feedback.some((entry) => entry.phone === phone && entry.name === name && entry.message === message && entry.rating === rating)) return "";
-    if (feedback.length >= 200 || feedback.filter(({ status }) => status === "pending").length >= 50) {
+    if (feedback.length >= 200) {
       return "Hệ thống đang có nhiều phản hồi. Bạn có thể gửi qua Zalo.";
     }
-    const entry: CustomerFeedback = { name, phone, message, rating, status: "pending" };
+    const image = photo ? await storeArticleImage(photo, "feedback") : undefined;
+    if (photo && !image) return "Ảnh phải là JPG, PNG hoặc WebP và tối đa 900 KB.";
+    const entry: CustomerFeedback = { name, phone, message, rating, image, status: "approved" };
     const updated = { ...content, site: { ...content.site, feedback: [entry, ...feedback] } };
     const db = cmsDatabase();
     if (db) {

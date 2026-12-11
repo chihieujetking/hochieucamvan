@@ -27,8 +27,11 @@ export function FeedbackForm() {
         </div>
       </fieldset>
       <label>Nhận xét<textarea name="message" required minLength={10} maxLength={800} rows={4} /></label>
+      <label>Ảnh đính kèm (không bắt buộc)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="feedback-photo-help" />
+        <small id="feedback-photo-help">JPG, PNG hoặc WebP, tối đa 900 KB. Vui lòng che thông tin cá nhân trên ảnh.</small>
+      </label>
       <div hidden><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
-      <label className={styles.reviewConsent}><input name="consent" type="checkbox" required /> Tôi đồng ý công khai tên, số sao, nhận xét và số điện thoại đã che một phần.</label>
+      <label className={styles.reviewConsent}><input name="consent" type="checkbox" required /> Tôi đồng ý công khai tên, số sao, nhận xét số điện thoại đã che một phần và ảnh đính kèm nếu có.</label>
       <p className={styles.feedbackPrivacy}>Số điện thoại được bảo mật. Trang chỉ hiển thị 2 số đầu và 3 số cuối, ví dụ 09xxxxx567. Chỉ quản trị viên được xem số đầy đủ để đối chiếu.</p>
       <button className={styles.button} type="submit" disabled={pending}>{pending ? "Đang gửi…" : "Gửi đánh giá"}</button>
       {state.message && <p role={state.status === "error" ? "alert" : "status"}>{state.message}</p>}

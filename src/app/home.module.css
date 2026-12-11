@@ -172,6 +172,7 @@
 .feedback .caseGrid + .feedbackInvite { margin-top:22px; }
 
 .reviewStars { color:#946017; font-size:1.15rem; letter-spacing:.08em; margin-bottom:8px; }
+.reviewImage { display:block; width:100%; max-width:320px; height:180px; object-fit:contain; border-radius:10px; background:#f4f7f4; }
 .reviewForm { margin-block:20px; border:1px solid var(--line); border-radius:16px; background:#fffefa; padding:16px 20px; max-width:680px; }
 .reviewForm summary { cursor:pointer; font-weight:750; color:#20604b; }
 .reviewForm form { display:grid; gap:14px; margin-top:15px; justify-items:start; }

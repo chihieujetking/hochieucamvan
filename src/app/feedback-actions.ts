@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { queueFeedback } from "@/lib/content";
 
 export interface FeedbackState {
@@ -17,10 +18,12 @@ export async function submitFeedback(_: FeedbackState, form: FormData): Promise<
     return { status: "error", message: "Vui lòng điền đánh giá và xác nhận đồng ý công khai." };
   }
 
+  const photo = form.get("photo");
   try {
-    const error = await queueFeedback(name.trim(), phone.trim(), message.trim(), Number(rating));
+    const error = await queueFeedback(name.trim(), phone.trim(), message.trim(), Number(rating), photo instanceof File && photo.size ? photo : undefined);
     if (error) return { status: "error", message: error };
-    return { status: "success", message: "Đã gửi đánh giá. Cẩm Vân sẽ xem xét trước khi hiển thị trên website." };
+    revalidatePath("/");
+    return { status: "success", message: "Cảm ơn bạn! Đánh giá đã hiển thị trên website." };
   } catch (error) {
     console.error("Could not queue customer feedback", error);
     return { status: "error", message: "Chưa thể gửi đánh giá. Vui lòng thử lại hoặc nhắn qua Zalo." };
