@@ -212,3 +212,12 @@ Binding ứng dụng là `CAMVAN_DB`. ID toàn số 0 trong `wrangler.jsonc` ch�
 - Production sau khi được xác nhận: `npx wrangler d1 migrations apply hochieucamvan --remote`
 
 D1 lưu CMS, lịch sử, lượt ghé và ảnh tải lên. Ảnh 8 MB được chia thành các phần 512 KiB. Nội dung đóng gói dùng làm dữ liệu ban đầu khi D1 rỗng. Dữ liệu cũ trên máy chủ Node không tự chuyển sang D1. Bản Node tiếp tục dùng `CONTENT_FILE`.
+
+### Tự động lấy dữ liệu Google Search Console
+
+Bật Search Console API trong Google Cloud, tạo tài khoản dịch vụ và cấp
+quyền đọc cho tài khoản này trên đúng thuộc tính website trong Search Console.
+Khai báo `SEARCH_CONSOLE_PROPERTY` (ví dụ `sc-domain:hochieucamvan.cv`),
+`SEARCH_CONSOLE_CLIENT_EMAIL` và `SEARCH_CONSOLE_PRIVATE_KEY` bằng biến môi
+trường cục bộ hoặc Workers Secrets. Không lưu khóa riêng trong Git.
+Admin tải báo cáo khi mở mục Từ khóa bài viết và làm mới khi mục này đang mở.

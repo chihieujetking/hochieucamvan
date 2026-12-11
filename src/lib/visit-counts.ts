@@ -36,11 +36,11 @@ function countPeriods(daily: Record<string, number>, date: Date): VisitTotals {
   return totals;
 }
 
-async function readDaily(now = new Date()): Promise<Record<string, number>> {
+async function readDaily(now = new Date(), lookback = 31): Promise<Record<string, number>> {
   const db = cmsDatabase();
   if (db) {
     const today = dateKey(new Date(now.getTime() + vietnamOffset));
-    const since = dateKey(new Date(now.getTime() + vietnamOffset - 31 * 86400000));
+    const since = dateKey(new Date(now.getTime() + vietnamOffset - lookback * 86400000));
     const result = await db.prepare("SELECT day,total FROM visit_daily WHERE day BETWEEN ? AND ?").bind(since,today).all<{day:string;total:number}>();
     return Object.fromEntries(result.results.map(({day,total}) => [day,total]));
   }
@@ -53,10 +53,10 @@ async function readDaily(now = new Date()): Promise<Record<string, number>> {
 }
 
 export async function visitHistory(now = new Date()): Promise<VisitDay[]> {
-  const daily = await readDaily(now);
+  const daily = await readDaily(now, 180);
   const local = now.getTime() + vietnamOffset;
-  return Array.from({ length: 30 }, (_, index) => {
-    const date = dateKey(new Date(local - (29 - index) * 86400000));
+  return Array.from({ length: 181 }, (_, index) => {
+    const date = dateKey(new Date(local - (180 - index) * 86400000));
     return { date, total: daily[date] ?? 0 };
   });
 }

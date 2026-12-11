@@ -10,6 +10,7 @@ import { bannerSlideLimit, legacyBannerSlides, type BannerSlide } from "@/lib/ba
 import { homeSections } from "@/lib/content-defaults";
 import type { Content } from "@/lib/content";
 import type { Guide } from "@/app/blog/guides";
+import { Analytics } from "./analytics";
 import { HtmlSectionEditor } from "./html-section-editor";
 import { importArticle, loadRevision, save } from "./actions";
 
@@ -95,13 +96,12 @@ export function Editor({ initial, initialRevision, visits, days, initialHistory,
     { id: "site", title: "Trang chủ", description: "Chỉnh nội dung theo từng khu vực trên trang.", icon: House },
     { id: "reviews", title: "Đánh giá", description: "Duyệt phản hồi khách hàng trước khi công khai.", icon: MessageSquare },
     { id: "media", title: "Thư viện ảnh", description: "Xem lại ảnh đã tải và tái sử dụng trong bài viết.", icon: Images },
-    { id: "analytics", title: "Phân tích", description: "Theo dõi lượt ghé thực tế trong 30 ngày gần nhất.", icon: ChartNoAxesColumn },
+    { id: "analytics", title: "Phân tích", description: "Theo dõi lượt ghé và nghiên cứu từ khóa từ bài viết.", icon: ChartNoAxesColumn },
     { id: "marketing", title: "Marketing", description: "Quản lý thanh thông báo và liên kết trên trang chủ.", icon: Megaphone },
     { id: "seo", title: "SEO", description: "Cấu hình tên miền, metadata và kiểm tra sitemap.", icon: ScanSearch },
     { id: "history", title: "Lịch sử", description: "Xem và khôi phục nội dung từ những lần lưu gần đây.", icon: History },
     { id: "settings", title: "Cài đặt", description: "Quản lý thương hiệu, liên hệ, menu và SEO.", icon: Settings },
   ] as const;
-  const maxDay = Math.max(1, ...days.map(({ total }) => total));
   const filteredGuides = guides.map((entry, index) => ({ entry, index })).filter(({ entry }) =>
     (articleStatus ? (entry.status ?? "published") === articleStatus : entry.status !== "trash")
     && (!topic || entry.topic === topic)
@@ -259,17 +259,16 @@ export function Editor({ initial, initialRevision, visits, days, initialHistory,
           <button className={styles.outline} type="button" onClick={() => { setGroup("hero"); setTab("site"); }}>Chỉnh banner</button>
         </div></section>
       </>}
-      {tab === "analytics" && <section className={styles.card}>
-        <h2>Lượt ghé theo ngày</h2>
-        {!days.length && <p>Chưa đọc được dữ liệu thống kê.</p>}
-        <div className={styles.chart} aria-hidden="true">
-          {days.map(({ date, total }) => <div key={date} title={date + " · " + total + " lượt"} style={{ height: Math.max(2, total / maxDay * 100) + "%" }} />)}
-        </div>
-        <details><summary>Xem số liệu chi tiết</summary><table className={styles.dataTable}>
-          <thead><tr><th>Ngày</th><th>Lượt ghé</th></tr></thead>
-          <tbody>{[...days].reverse().map(({ date, total }) => <tr key={date}><td>{date}</td><td>{total}</td></tr>)}</tbody>
-        </table></details>
-      </section>}
+      {tab === "analytics" && <Analytics days={days} guides={guides} onEdit={(slug, draft) => {
+        const index = guides.findIndex((entry) => entry.slug === slug);
+        if (index < 0) return;
+        setContent({ ...content, guides: guides.map((entry) => entry.slug === slug ? { ...entry, ...draft } : entry) });
+        setSelected(index);
+        setArticleStatus("");
+        setImageSection(0);
+        setTab("blog");
+        setNotice("Đã đưa nội dung SEO vào trình sửa bài. Bấm Lưu thay đổi để áp dụng.");
+      }} />}
       {tab === "seo" && <section className={styles.card}>
         <Field label="Địa chỉ website chính" value={site.publicUrl} onChange={(publicUrl) => siteChange({ publicUrl })} />
         <Field label="Tiêu đề trang chủ" value={site.metaTitle} onChange={(metaTitle) => siteChange({ metaTitle })} />

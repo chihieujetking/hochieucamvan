@@ -79,3 +79,11 @@
 .bannerList img { width:100%; height:auto; aspect-ratio:16 / 11; object-fit:contain; background:#edf4ef; border-radius:8px; }
 .bannerList li > div { display:grid; gap:8px; }
 @media (max-width:600px) { .bannerList li { grid-template-columns:1fr; } .bannerList img { max-width:160px; } }
+.analytics { display:grid; gap:16px; min-width:0; }
+.analyticsHeader { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.analyticsTable { overflow:auto; }
+.analyticsTable th, .analyticsTable td { white-space:nowrap; }
+.weekdays { display:grid; grid-template-columns:repeat(auto-fit,minmax(86px,1fr)); gap:8px; }
+.weekdays div { border:1px solid #dfe7e3; border-radius:8px; padding:8px; background:#fff; }
+.weekdays dt { color:#536762; font-size:.82rem; }
+.weekdays dd { font-weight:750; }
