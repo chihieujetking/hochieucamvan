@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { site } = await getContent();
-  return { title: site.copy.blog + " | " + site.copy.footerName, description: site.blogDescription };
+  return { title: site.copy.blog + " | " + site.copy.footerName, description: site.blogDescription, alternates: { canonical: "/blog" } };
 }
 
 export default async function Blog() {

@@ -17,6 +17,7 @@ function Navigation({ navigation }: { navigation: string[][] }) {
 }
 
 export const dynamic = "force-dynamic";
+export const metadata = { alternates: { canonical: "/" } };
 
 const stepIcons = [Phone, ClipboardList, Send, BadgeCheck];
 

@@ -76,7 +76,7 @@ export const defaultSite = {
   bannerSlides: undefined as BannerSlide[] | undefined,
   homeLayout: (Object.keys(homeSections) as HomeSection[]).map((key) => ({ key, visible: true })),
   feedback,
-  publicUrl: "https://hochieucamvan.onrender.com",
+  publicUrl: "https://hochieucamvan.cv",
   announcement: { enabled: false, message: "", label: "", href: "/#lien-he" },
   "copy": {
     "mark": "CV",
