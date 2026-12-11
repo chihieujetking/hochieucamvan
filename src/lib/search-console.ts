@@ -36,20 +36,27 @@ async function accessToken(email: string, privateKey: string) {
   const bytes = Uint8Array.from(Buffer.from(privateKey.replace(/-----[^-]+-----|\s/g, ""), "base64"));
   const key = await crypto.subtle.importKey("pkcs8", bytes, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(data));
+  return exchangeToken({
+    grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+    assertion: data + "." + encode(signature),
+  });
+}
+
+async function exchangeToken(params: Record<string, string>) {
   const response = await fetch(tokenUrl, {
     method: "POST",
-    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: data + "." + encode(signature) }),
+    body: new URLSearchParams(params),
     signal: AbortSignal.timeout(8000),
     cache: "no-store",
   });
-  if (!response.ok) throw new SearchConsoleError("Google từ chối xác thực. Hãy kiểm tra cấu hình tài khoản dịch vụ.");
+  if (!response.ok) throw new SearchConsoleError("Google từ chối xác thực. Hãy kiểm tra cấu hình OAuth hoặc cấp lại quyền đọc Search Console.");
   const { access_token } = await response.json() as { access_token?: string };
   if (!access_token) throw new SearchConsoleError("Google chưa cấp quyền đọc dữ liệu.");
   return access_token;
 }
 
-async function loadReport(site: string, email: string, privateKey: string): Promise<SearchReport> {
-  const token = await accessToken(email, privateKey);
+async function loadReport(site: string, authorize: () => Promise<string>): Promise<SearchReport> {
+  const token = await authorize();
   const today = new Date().toISOString().slice(0, 10);
   const date = (days: number) => new Date(Date.parse(today) - days * 86400000).toISOString().slice(0, 10);
   const start = date(30);
@@ -62,7 +69,7 @@ async function loadReport(site: string, email: string, privateKey: string): Prom
       signal: AbortSignal.timeout(8000),
       cache: "no-store",
     });
-    if (response.status === 403) throw new SearchConsoleError("Tài khoản dịch vụ chưa có quyền đọc thuộc tính Search Console hoặc API chưa được bật.");
+    if (response.status === 403) throw new SearchConsoleError("Tài khoản Google chưa có quyền đọc thuộc tính Search Console hoặc API chưa được bật.");
     if (!response.ok) throw new SearchConsoleError("Không đồng bộ được Search Console (HTTP " + response.status + ").");
     return ((await response.json()) as { rows?: SearchRow[] }).rows ?? [];
   }
@@ -75,10 +82,27 @@ export async function searchPerformance() {
   const site = process.env.SEARCH_CONSOLE_PROPERTY?.trim();
   const email = process.env.SEARCH_CONSOLE_CLIENT_EMAIL?.trim();
   const privateKey = process.env.SEARCH_CONSOLE_PRIVATE_KEY?.replaceAll("\\n", "\n");
-  if (!site || !email || !privateKey) return { status: "unconfigured" as const };
-  const key = site + "/" + email;
+  const clientId = process.env.SEARCH_CONSOLE_OAUTH_CLIENT_ID?.trim();
+  const clientSecret = process.env.SEARCH_CONSOLE_OAUTH_CLIENT_SECRET?.trim();
+  const refreshToken = process.env.SEARCH_CONSOLE_OAUTH_REFRESH_TOKEN?.trim();
+  const oauthConfigured = clientId || clientSecret || refreshToken;
+  if (!site) return { status: "unconfigured" as const };
+  if (oauthConfigured && !(clientId && clientSecret && refreshToken)) {
+    throw new SearchConsoleError("Cấu hình OAuth Search Console chưa đủ thông tin.");
+  }
+  const authorize = clientId && clientSecret && refreshToken
+    ? () => exchangeToken({
+      grant_type: "refresh_token",
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+    })
+    : email && privateKey ? () => accessToken(email, privateKey) : undefined;
+  if (!authorize) return { status: "unconfigured" as const };
+
+  const key = site + "/" + (clientId ?? email);
   if (cached?.key === key && cached.until > Date.now()) return cached.report;
-  const entry = { key, until: Date.now() + 60 * 60 * 1000, report: loadReport(site, email, privateKey) };
+  const entry = { key, until: Date.now() + 60 * 60 * 1000, report: loadReport(site, authorize) };
   cached = entry;
   try {
     return await entry.report;
