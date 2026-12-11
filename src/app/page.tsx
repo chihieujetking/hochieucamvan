@@ -1,3 +1,4 @@
+import { legacyBannerSlides } from "@/lib/banner-slides";
 import Image from "next/image";
 import { Fragment } from "react";
 import { SiteFooter } from "./site-footer";
@@ -42,7 +43,7 @@ export default async function Home() {
               {visible.has("services") && <a className={styles.secondary} href="#dich-vu">{copy.servicesLink} <ArrowDown size={16} aria-hidden="true" /></a>}
             </div>
           </div>
-          <Banner image={copy.image} alt={copy.imageAlt} />
+          <Banner slides={site.bannerSlides ?? legacyBannerSlides(copy.image, copy.imageAlt)} />
         </div>
       </section>
     ),

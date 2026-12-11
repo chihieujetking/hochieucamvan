@@ -1,3 +1,4 @@
+import type { BannerSlide } from "./banner-slides";
 
 const navigation = [
   ["Dịch vụ", "#dich-vu"],
@@ -72,6 +73,7 @@ export function enabledHomeLinks(layout: { key: HomeSection; visible: boolean }[
 }
 
 export const defaultSite = {
+  bannerSlides: undefined as BannerSlide[] | undefined,
   homeLayout: (Object.keys(homeSections) as HomeSection[]).map((key) => ({ key, visible: true })),
   feedback,
   publicUrl: "https://hochieucamvan.onrender.com",

@@ -73,3 +73,9 @@
 .htmlPreview ul { list-style:disc; padding-left:22px; }
 .htmlPreview ol { list-style:decimal; padding-left:22px; }
 .htmlPreview img { max-width:100%; height:auto; }
+
+.bannerList { display:grid; gap:12px; }
+.bannerList li { display:grid; grid-template-columns:minmax(80px,160px) minmax(0,1fr); align-items:start; gap:16px; padding:12px; border:1px solid #cbd8d2; border-radius:10px; }
+.bannerList img { width:100%; height:auto; aspect-ratio:16 / 11; object-fit:contain; background:#edf4ef; border-radius:8px; }
+.bannerList li > div { display:grid; gap:8px; }
+@media (max-width:600px) { .bannerList li { grid-template-columns:1fr; } .bannerList img { max-width:160px; } }

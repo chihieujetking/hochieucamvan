@@ -6,6 +6,7 @@ import type { VisitDay, VisitTotals } from "@/lib/visit-counts";
 import styles from "./admin.module.css";
 import Image from "next/image";
 import { useState, useTransition } from "react";
+import { bannerSlideLimit, legacyBannerSlides, type BannerSlide } from "@/lib/banner-slides";
 import { homeSections } from "@/lib/content-defaults";
 import type { Content } from "@/lib/content";
 import type { Guide } from "@/app/blog/guides";
@@ -29,7 +30,7 @@ const siteLabels = {
   phoneNumber: "Số điện thoại", email: "Email", facebook: "Liên kết Facebook", metaTitle: "Tiêu đề tìm kiếm trang chủ", metaDescription: "Mô tả tìm kiếm trang chủ",
   blogDescription: "Giới thiệu Blog", backToArticles: "Nút trở về danh sách bài", contents: "Tiêu đề mục lục",
   sources: "Tiêu đề nguồn", related: "Tiêu đề bài liên quan",
-} satisfies Record<Exclude<keyof Content["site"], "copy" | "homeLayout" | "publicUrl" | "announcement" | "feedback" | "navigation" | "steps" | "passportCases" | "questions">, string>;
+} satisfies Record<Exclude<keyof Content["site"], "copy" | "bannerSlides" | "homeLayout" | "publicUrl" | "announcement" | "feedback" | "navigation" | "steps" | "passportCases" | "questions">, string>;
 
 function formAsHtml(text: string, items?: string[]) {
   const escape = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -114,6 +115,17 @@ export function Editor({ initial, initialRevision, visits, days, initialHistory,
   const fields = (keys: (keyof typeof copyLabels)[]) => <div className={styles.fields}>{keys.map((key) =>
     <Field key={key} label={copyLabels[key]} value={site.copy[key]} onChange={(value) => siteChange({ copy: { ...site.copy, [key]: value } })} />
   )}</div>;
+
+  const slides = site.bannerSlides ?? legacyBannerSlides(site.copy.image, site.copy.imageAlt);
+  function addBannerSlides(images: BannerSlide[]) {
+    setContent((current) => {
+      const currentSite = current.site;
+      const existing = currentSite.bannerSlides ?? legacyBannerSlides(currentSite.copy.image, currentSite.copy.imageAlt);
+      const sources = new Set(existing.map(({ src }) => src));
+      const added = images.filter(({ src }) => !sources.has(src));
+      return { ...current, site: { ...currentSite, bannerSlides: [...existing, ...added].slice(0, bannerSlideLimit) } };
+    });
+  }
 
   function siteChange(patch: Partial<Content["site"]>) {
     setContent({ ...content, site: { ...site, ...patch } });
@@ -203,7 +215,7 @@ export function Editor({ initial, initialRevision, visits, days, initialHistory,
         onComplete(images);
       }
       if (failures.length) setNotice("Chưa tải được ảnh: " + failures.join(", "));
-      else setNotice("Đã chèn ảnh. Bấm Lưu thay đổi để cập nhật bài.");
+      else setNotice("Đã tải ảnh. Bấm Lưu thay đổi để áp dụng nội dung đã chỉnh.");
     });
   }
 
@@ -326,32 +338,47 @@ export function Editor({ initial, initialRevision, visits, days, initialHistory,
         <Link className={styles.outline} href="/">Xem trang đang công khai</Link>
       </section>}
       {tab === "site" && group === "hero" && <>
-        {fields(["eyebrow", "heroTitle", "heroAccent", "heroDescription", "consult", "servicesLink", "imageAlt"])}
-        <fieldset className="grid gap-3 rounded border p-4">
-          <legend className="px-2 font-semibold">Ảnh đầu trang</legend>
-          <Field label={copyLabels.image} value={site.copy.image.startsWith("data:") ? "" : site.copy.image}
-            onChange={(image) => siteChange({ copy: { ...site.copy, image } })} />
-          {site.copy.image.startsWith("data:") && <p>Đang dùng ảnh đã tải lên.</p>}
-          <label className="grid gap-1">Tải ảnh JPG, PNG, WebP hoặc AVIF (tối đa 400 KB)
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (!file) return;
-              if (file.size > 400 * 1024 || !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
-                setNotice("Ảnh vượt quá 400 KB hoặc sai định dạng.");
-                return;
-              }
-              const reader = new FileReader();
-              reader.onload = () => {
-                if (typeof reader.result !== "string") return;
-                const image = reader.result;
-                setContent((current) => ({ ...current, site: { ...current.site, copy: { ...current.site.copy, image } } }));
-                setNotice("");
-              };
-              reader.onerror = () => setNotice("Không đọc được ảnh.");
-              reader.readAsDataURL(file);
+        {fields(["eyebrow", "heroTitle", "heroAccent", "heroDescription", "consult", "servicesLink"])}
+        <section className={styles.card}>
+          <h2>Ảnh tự động chạy trên trang chủ</h2>
+          <p>{slides.length} / {bannerSlideLimit} ảnh. Ảnh chạy theo thứ tự bên dưới, mỗi 3 giây. Nếu chỉ có một ảnh, banner sẽ đứng yên.</p>
+          <ol className={styles.bannerList}>
+            {slides.map((slide, index) => <li key={slide.src}>
+              <Image src={slide.src} alt={slide.alt || "Ảnh banner"} width={160} height={110} unoptimized />
+              <div>
+                <strong>Ảnh {index + 1}{index === 0 ? " · Hiện đầu tiên" : ""}</strong>
+                <Field label="Mô tả ảnh" value={slide.alt} onChange={(alt) => siteChange({ bannerSlides: slides.map((row, i) => i === index ? { ...row, alt } : row) })} />
+                <label><input type="checkbox" checked={slide.poster} onChange={(event) => siteChange({ bannerSlides: slides.map((row, i) => i === index ? { ...row, poster: event.target.checked } : row) })} /> Hiện trọn ảnh, không cắt mép</label>
+                <div className={styles.actions}>
+                  {[-1, 1].map((direction) => <button key={direction} className={styles.outline} type="button"
+                    disabled={index + direction < 0 || index + direction >= slides.length} onClick={() => {
+                      const bannerSlides = [...slides];
+                      [bannerSlides[index], bannerSlides[index + direction]] = [bannerSlides[index + direction], bannerSlides[index]];
+                      siteChange({ bannerSlides });
+                    }}>{direction < 0 ? "Đưa lên" : "Đưa xuống"}</button>)}
+                  <button type="button" className={styles.outline} disabled={slides.length === 1}
+                    onClick={() => siteChange({ bannerSlides: slides.filter((_, i) => i !== index) })}>Bỏ khỏi vòng chiếu</button>
+                </div>
+              </div>
+            </li>)}
+          </ol>
+          <label>Thêm ảnh JPG, PNG hoặc WebP, tối đa 8 MB mỗi ảnh
+            <input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={busy || slides.length >= bannerSlideLimit} onChange={(event) => {
+              const files = Array.from(event.target.files ?? []).slice(0, bannerSlideLimit - slides.length);
+              event.target.value = "";
+              uploadImages(files, (images) => addBannerSlides(images.map(({ src }) => ({ src, alt: "", poster: true }))));
             }} />
           </label>
-        </fieldset>
+          {media.some((src) => !slides.some((slide) => slide.src === src)) && <label>Hoặc chọn ảnh từ thư viện
+            <select value="" disabled={slides.length >= bannerSlideLimit} onChange={(event) => {
+              if (event.target.value) addBannerSlides([{ src: event.target.value, alt: "", poster: true }]);
+            }}>
+              <option value="">Chọn ảnh có sẵn</option>
+              {media.filter((src) => !slides.some((slide) => slide.src === src)).map((src, index) => <option key={src} value={src}>Ảnh thư viện {index + 1} · {src.split("/").pop()}</option>)}
+            </select>
+          </label>}
+          <p>Bấm Lưu thay đổi để cập nhật trang chủ. Ảnh đã bỏ khỏi vòng chiếu vẫn còn trong thư viện nếu được tải lên từ Admin.</p>
+        </section>
       </>}
       {tab === "settings" && <ListEditor title="Menu trang chủ" rows={site.navigation} empty={["", "#dich-vu"]} update={(navigation) => siteChange({ navigation })}
           render={([label, href], change) => <>

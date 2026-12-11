@@ -1,3 +1,4 @@
+import { bannerSlideLimit } from "./banner-slides";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -160,6 +161,11 @@ function validContent(value: unknown): value is Content {
     && publicOrigin(site.publicUrl)
     && Object.keys(defaultSite.copy).every((key) => key === "image" || string(copy[key]))
     && image(copy.image)
+    && (site.bannerSlides === undefined || (list(site.bannerSlides, (slide) => record(slide)
+      && typeof slide.src === "string" && image(slide.src) && !feedbackImagePath.test(slide.src)
+      && typeof slide.alt === "string" && slide.alt.length <= 300 && typeof slide.poster === "boolean")
+      && site.bannerSlides.length >= 1 && site.bannerSlides.length <= bannerSlideLimit
+      && new Set(site.bannerSlides.map((slide) => (slide as { src: string }).src)).size === site.bannerSlides.length))
     && Object.entries(defaultSite).every(([key, item]) => typeof item !== "string" || string(site[key]))
     && typeof site.facebook === "string" && /^https:\/\/(?:www\.)?facebook\.com\/[^\s]+$/i.test(site.facebook)
     && typeof site.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(site.email)
@@ -233,6 +239,7 @@ export async function recoverRevision(id: string) {
   if (!historical) return null;
   const current = await getContent();
   const site = { ...current.site, ...historical.content.site,
+    bannerSlides: historical.content.site.bannerSlides,
     copy: { ...current.site.copy, ...historical.content.site.copy }, feedback: current.site.feedback };
   return { ...current, site, guides: historical.content.guides };
 }
